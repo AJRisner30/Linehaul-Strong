@@ -198,12 +198,25 @@ export function getTrialTimeRemaining(expiresDateStr?: string): {
     return { daysLeft: 0, hoursLeft: 0, isExpired: true, hasActivated: true, displayText: 'Trial Expired' };
   }
 
-  const daysLeft = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  const hoursLeft = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const dayMs = 1000 * 60 * 60 * 24;
+  const hourMs = 1000 * 60 * 60;
+  const fullDays = Math.floor(diffMs / dayMs);
+  const hoursLeft = Math.floor((diffMs % dayMs) / hourMs);
 
-  if (daysLeft === 0) {
-    return { daysLeft: 0, hoursLeft, isExpired: false, hasActivated: true, displayText: `${hoursLeft} hours remaining` };
+  // When less than 24 hours remain, show exact hours left
+  if (fullDays === 0) {
+    const safeHours = Math.max(1, hoursLeft);
+    return {
+      daysLeft: 0,
+      hoursLeft: safeHours,
+      isExpired: false,
+      hasActivated: true,
+      displayText: `${safeHours} hour${safeHours === 1 ? '' : 's'} remaining`
+    };
   }
+
+  // Count down from 14 days down to 1 day accurately
+  const daysLeft = Math.min(14, Math.ceil(diffMs / dayMs));
 
   return {
     daysLeft,

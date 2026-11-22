@@ -19,7 +19,7 @@ import {
   deleteDoc
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
-import { DriverAccount, WorkoutLogEntry, UserRole, MembershipTier } from '../types';
+import { DriverAccount, WorkoutLogEntry, UserRole, MembershipTier, DailyShiftCheckIn } from '../types';
 import { isAdminUser, isCoachUser, getUserRole, COACH_EMAIL, ADMIN_EMAILS } from './coaching';
 import { saveActiveMembership, activateFreeTrial, MembershipMetadata } from './subscription';
 
@@ -109,8 +109,10 @@ export async function createDriverAccount(data: {
     await updateProfile(user, { displayName: cleanName });
 
     // 3. Create driver profile record
-    const trialStartDate = new Date().toISOString();
-    const trialExpiresDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+    // Admin (risneraryan@gmail.com) always gets full Pro access excluding trial gates.
+    // All new drivers start with tier: 'none' so they are automatically taken to the Activate Free Trial screen upon signing up before having any access to the app.
+    const isSuperAdmin = isAdminUser(cleanEmail);
+    const initialTier: MembershipTier = isSuperAdmin ? 'pro' : 'none';
 
     const safeDriver: Omit<DriverAccount, 'passwordHash'> = {
       id: user.uid,
@@ -121,7 +123,7 @@ export async function createDriverAccount(data: {
       role: getUserRole(cleanEmail),
       createdAt: new Date().toISOString(),
       totalWorkoutsCompleted: 0,
-      membershipTier: 'trial'
+      membershipTier: initialTier
     };
 
     // 4. Save to Firestore private document (/drivers/{uid})
@@ -134,9 +136,9 @@ export async function createDriverAccount(data: {
         callsign: data.callsign?.trim() || null,
         carrier: data.carrier?.trim() || null,
         role: getUserRole(cleanEmail),
-        membershipTier: 'trial',
-        trialStartDate,
-        trialExpiresDate,
+        membershipTier: initialTier,
+        trialStartDate: null,
+        trialExpiresDate: null,
         createdAt: new Date().toISOString(),
         totalWorkoutsCompleted: 0,
         updatedAt: new Date().toISOString()
@@ -145,10 +147,10 @@ export async function createDriverAccount(data: {
       console.warn('Firestore driver doc creation cached locally:', firestoreError);
     }
 
-    // 5. Update local cache and activate 14-day trial
+    // 5. Update local cache and save initial membership tier ('pro' for Admin, 'none' for new drivers awaiting trial activation)
     setCachedDriver(safeDriver);
     localStorage.setItem(`linehaul_driver_${user.uid}_logs`, JSON.stringify([]));
-    await activateFreeTrial(user.uid);
+    await saveActiveMembership({ tier: initialTier }, user.uid);
 
     return { success: true, driver: safeDriver };
   } catch (err: any) {
@@ -185,6 +187,7 @@ export async function loginDriver(
   try {
     const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, passwordInput);
     const user = userCredential.user;
+    const isSuperAdmin = isAdminUser(user.email || cleanEmail);
 
     // Fetch profile from Firestore
     let driverProfile: Omit<DriverAccount, 'passwordHash'> = {
@@ -193,13 +196,18 @@ export async function loginDriver(
       name: user.displayName || 'Linehaul Driver',
       role: getUserRole(user.email || cleanEmail),
       createdAt: new Date().toISOString(),
-      totalWorkoutsCompleted: 0
+      totalWorkoutsCompleted: 0,
+      membershipTier: isSuperAdmin ? 'pro' : undefined
     };
 
     try {
       const docSnap = await getDoc(doc(db, 'drivers', user.uid));
       if (docSnap.exists()) {
         const data = docSnap.data();
+        const effectiveTier: MembershipTier = isSuperAdmin
+          ? 'pro'
+          : ((data.membershipTier as MembershipTier) || 'none');
+
         driverProfile = {
           id: user.uid,
           email: data.email || user.email || cleanEmail,
@@ -209,28 +217,45 @@ export async function loginDriver(
           role: getUserRole(data.email || user.email || cleanEmail),
           createdAt: data.createdAt || new Date().toISOString(),
           totalWorkoutsCompleted: data.totalWorkoutsCompleted || 0,
-          membershipTier: data.membershipTier || undefined
+          membershipTier: effectiveTier,
+          trialStartDate: data.trialStartDate || undefined,
+          trialExpiresDate: data.trialExpiresDate || undefined,
+          subscriptionRenewsDate: data.subscriptionRenewsDate || undefined,
+          hasCompletedTour: data.hasCompletedTour === true,
+          lastDailyCheckInDate: data.lastDailyCheckInDate || undefined,
+          activeDailyPlan: data.activeDailyPlan || undefined
         };
 
-        // Sync membership tier and trial dates to local storage
-        if (data.membershipTier) {
-          const membershipMeta: MembershipMetadata = {
-            tier: data.membershipTier as MembershipTier,
-            trialStartDate: data.trialStartDate || undefined,
-            trialExpiresDate: data.trialExpiresDate || undefined,
-            subscriptionStartDate: data.subscriptionStartDate || undefined,
-            renewsDate: data.subscriptionRenewsDate || undefined
-          };
-          await saveActiveMembership(membershipMeta, user.uid);
-        } else {
-          // Initialize active 14-day free trial for driver
-          await activateFreeTrial(user.uid);
+        if (data.hasCompletedTour === true) {
+          try {
+            localStorage.setItem(`linehaul_tour_completed_${user.uid}`, 'true');
+          } catch {}
         }
+        if (data.activeDailyPlan && data.lastDailyCheckInDate) {
+          try {
+            localStorage.setItem(`linehaul_daily_checkin_${user.uid}`, JSON.stringify(data.activeDailyPlan));
+          } catch {}
+        }
+
+        // Sync membership tier and trial dates to local storage
+        const membershipMeta: MembershipMetadata = {
+          tier: effectiveTier,
+          trialStartDate: data.trialStartDate || undefined,
+          trialExpiresDate: data.trialExpiresDate || undefined,
+          subscriptionStartDate: data.subscriptionStartDate || undefined,
+          renewsDate: data.subscriptionRenewsDate || undefined
+        };
+        await saveActiveMembership(membershipMeta, user.uid);
       } else {
-        await activateFreeTrial(user.uid);
+        const fallbackTier: MembershipTier = isSuperAdmin ? 'pro' : 'none';
+        driverProfile.membershipTier = fallbackTier;
+        await saveActiveMembership({ tier: fallbackTier }, user.uid);
       }
     } catch (e) {
       console.warn('Could not reach Firestore online, using local cache:', e);
+      if (isSuperAdmin) {
+        await saveActiveMembership({ tier: 'pro' }, user.uid);
+      }
     }
 
     setCachedDriver(driverProfile);
@@ -456,44 +481,75 @@ export function subscribeToAuthState(
 ): () => void {
   return onAuthStateChanged(auth, async (user: User | null) => {
     if (user) {
+      const isSuperAdmin = isAdminUser(user.email);
       let driverProfile: Omit<DriverAccount, 'passwordHash'> = {
         id: user.uid,
         email: user.email || 'driver@linehaul.local',
         name: user.displayName || 'Linehaul Driver',
         createdAt: new Date().toISOString(),
-        totalWorkoutsCompleted: 0
+        totalWorkoutsCompleted: 0,
+        membershipTier: isSuperAdmin ? 'pro' : undefined
       };
 
       try {
         const docSnap = await getDoc(doc(db, 'drivers', user.uid));
         if (docSnap.exists()) {
           const data = docSnap.data();
+          const effectiveEmail = data.email || user.email || driverProfile.email;
+          const isDocAdmin = isAdminUser(effectiveEmail);
+          const effectiveTier: MembershipTier = isDocAdmin
+            ? 'pro'
+            : ((data.membershipTier as MembershipTier) || 'none');
+
           driverProfile = {
             id: user.uid,
-            email: data.email || user.email || driverProfile.email,
+            email: effectiveEmail,
             name: data.name || user.displayName || driverProfile.name,
             callsign: data.callsign || undefined,
             carrier: data.carrier || undefined,
-            role: getUserRole(data.email || user.email || driverProfile.email),
+            role: getUserRole(effectiveEmail),
             createdAt: data.createdAt || driverProfile.createdAt,
             totalWorkoutsCompleted: data.totalWorkoutsCompleted || 0,
-            membershipTier: data.membershipTier || undefined
+            membershipTier: effectiveTier,
+            trialStartDate: data.trialStartDate || undefined,
+            trialExpiresDate: data.trialExpiresDate || undefined,
+            subscriptionRenewsDate: data.subscriptionRenewsDate || undefined,
+            hasCompletedTour: data.hasCompletedTour === true,
+            lastDailyCheckInDate: data.lastDailyCheckInDate || undefined,
+            activeDailyPlan: data.activeDailyPlan || undefined
           };
 
-          if (data.membershipTier) {
-            saveActiveMembership({
-              tier: data.membershipTier as MembershipTier,
-              trialStartDate: data.trialStartDate || undefined,
-              trialExpiresDate: data.trialExpiresDate || undefined,
-              subscriptionStartDate: data.subscriptionStartDate || undefined,
-              renewsDate: data.subscriptionRenewsDate || undefined
-            }, user.uid);
+          if (data.hasCompletedTour === true) {
+            try {
+              localStorage.setItem(`linehaul_tour_completed_${user.uid}`, 'true');
+            } catch {}
           }
+          if (data.activeDailyPlan && data.lastDailyCheckInDate) {
+            try {
+              localStorage.setItem(`linehaul_daily_checkin_${user.uid}`, JSON.stringify(data.activeDailyPlan));
+            } catch {}
+          }
+
+          saveActiveMembership({
+            tier: effectiveTier,
+            trialStartDate: data.trialStartDate || undefined,
+            trialExpiresDate: data.trialExpiresDate || undefined,
+            subscriptionStartDate: data.subscriptionStartDate || undefined,
+            renewsDate: data.subscriptionRenewsDate || undefined
+          }, user.uid);
         } else {
           driverProfile.role = getUserRole(driverProfile.email);
+          if (isAdminUser(driverProfile.email)) {
+            driverProfile.membershipTier = 'pro';
+            saveActiveMembership({ tier: 'pro' }, user.uid);
+          }
         }
       } catch {
         driverProfile.role = getUserRole(driverProfile.email);
+        if (isAdminUser(driverProfile.email)) {
+          driverProfile.membershipTier = 'pro';
+          saveActiveMembership({ tier: 'pro' }, user.uid);
+        }
       }
 
       setCachedDriver(driverProfile);
@@ -523,6 +579,7 @@ export async function signInAsAdmin(): Promise<Omit<DriverAccount, 'passwordHash
   };
 
   setCachedDriver(adminAccount);
+  await saveActiveMembership({ tier: 'pro' }, adminAccount.id);
   return adminAccount;
 }
 
@@ -566,3 +623,136 @@ export async function getAllDriversForAdmin(): Promise<Omit<DriverAccount, 'pass
 
   return Array.from(driverMap.values());
 }
+
+/**
+ * Returns local calendar date string in YYYY-MM-DD format.
+ */
+export function getLocalDateString(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Checks if the Feature Tour should be displayed for this driver:
+ * - For Admin / Coach AJ (risneraryan@gmail.com), returns true so he can always see and promote it.
+ * - For new / standard drivers, returns true only if they have not completed the tour yet.
+ */
+export function shouldShowTourForDriver(driver: Omit<DriverAccount, 'passwordHash'> | null): boolean {
+  if (!driver) return false;
+  if (isAdminUser(driver.email)) {
+    return true;
+  }
+  if (driver.hasCompletedTour === true) {
+    return false;
+  }
+  try {
+    const localDone = localStorage.getItem(`linehaul_tour_completed_${driver.id}`) === 'true';
+    return !localDone;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Marks the feature tour as completed for standard drivers so it won't show again.
+ */
+export async function markDriverTourCompleted(driver: Omit<DriverAccount, 'passwordHash'>): Promise<void> {
+  // Always keep tour accessible on every login for Admin (risneraryan@gmail.com) for promotion
+  if (isAdminUser(driver.email)) {
+    return;
+  }
+
+  try {
+    localStorage.setItem(`linehaul_tour_completed_${driver.id}`, 'true');
+    const cached = getCachedDriver();
+    if (cached && cached.id === driver.id) {
+      cached.hasCompletedTour = true;
+      setCachedDriver(cached);
+    }
+  } catch (e) {
+    console.warn('Failed to persist tour completion locally:', e);
+  }
+
+  try {
+    await setDoc(
+      doc(db, 'drivers', driver.id),
+      {
+        hasCompletedTour: true,
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn('Firestore tour completion sync deferred:', err);
+  }
+}
+
+/**
+ * Retrieves today's active Daily Shift Check-In plan if the driver already checked in today.
+ */
+export function getTodayShiftCheckIn(driver: Omit<DriverAccount, 'passwordHash'> | null): DailyShiftCheckIn | null {
+  if (!driver) return null;
+  const today = getLocalDateString();
+
+  if (driver.activeDailyPlan && driver.activeDailyPlan.date === today) {
+    return driver.activeDailyPlan;
+  }
+
+  try {
+    const raw = localStorage.getItem(`linehaul_daily_checkin_${driver.id}`);
+    if (!raw) return null;
+    const plan = JSON.parse(raw) as DailyShiftCheckIn;
+    if (plan && plan.date === today) {
+      return plan;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Checks whether the driver needs to complete their daily 1st-login shift check-in today.
+ */
+export function needsDailyShiftCheckIn(driver: Omit<DriverAccount, 'passwordHash'> | null): boolean {
+  if (!driver) return false;
+  return getTodayShiftCheckIn(driver) === null;
+}
+
+/**
+ * Saves today's Daily Shift Check-In plan locally and to Firestore.
+ */
+export async function saveDailyShiftCheckIn(
+  driver: Omit<DriverAccount, 'passwordHash'>,
+  plan: DailyShiftCheckIn
+): Promise<void> {
+  try {
+    localStorage.setItem(`linehaul_daily_checkin_${driver.id}`, JSON.stringify(plan));
+    const cached = getCachedDriver();
+    if (cached && cached.id === driver.id) {
+      cached.lastDailyCheckInDate = plan.date;
+      cached.activeDailyPlan = plan;
+      setCachedDriver(cached);
+    }
+  } catch (e) {
+    console.warn('Failed to cache daily shift check-in locally:', e);
+  }
+
+  try {
+    await setDoc(
+      doc(db, 'drivers', driver.id),
+      {
+        lastDailyCheckInDate: plan.date,
+        activeDailyPlan: plan,
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn('Firestore daily check-in sync deferred:', err);
+  }
+}
+

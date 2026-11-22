@@ -347,24 +347,10 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
                   <div className="flex items-center gap-3">
                     <Tag className="w-4 h-4 text-emerald-400" />
                     <span className="font-bold uppercase">
-                      {currentMembership?.tier === 'none' ? 'Packages & Subscriptions (Trial Ended)' : 'Packages & Pricing ($15 / $30)'}
+                      {currentMembership?.tier === 'none' 
+                        ? (currentMembership?.trialExpiresDate ? 'Packages & Subscriptions (Trial Ended)' : 'Activate Free Trial / Pricing') 
+                        : 'Packages & Pricing ($15 / $30)'}
                     </span>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-slate-500" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectTab('founder')}
-                  className={`w-full flex items-center justify-between p-3 rounded-xl border transition ${
-                    activeTab === 'founder'
-                      ? 'bg-[#FF6B00]/15 border-[#FF6B00] text-white'
-                      : 'bg-[#131923] border-[#1E2838] text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Award className="w-4 h-4 text-[#FF6B00]" />
-                    <span className="font-bold uppercase">AJ Risner Doctrine</span>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-500" />
                 </button>

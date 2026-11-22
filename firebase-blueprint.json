@@ -39,6 +39,18 @@
           "type": "number",
           "description": "Total completed workouts count"
         },
+        "hasCompletedTour": {
+          "type": "boolean",
+          "description": "Whether the driver has finished the new user feature tour"
+        },
+        "lastDailyCheckInDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD local date of the last daily shift check-in"
+        },
+        "activeDailyPlan": {
+          "type": "object",
+          "description": "Today's active driving shift and workout timing plan of action"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",

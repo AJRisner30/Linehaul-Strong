@@ -161,6 +161,21 @@ export interface FleetQuoteInquiry {
   quotedDiscountRate?: string;
 }
 
+export interface DailyShiftCheckIn {
+  date: string; // YYYY-MM-DD local date string
+  estimatedShiftHours: number; // e.g., 6 to 14 hours
+  workoutTiming: 'before-shift' | 'after-shift' | 'dock-staging';
+  energyLevel: 'fresh' | 'moderate' | 'fatigued';
+  equipmentContext: 'rig-rest-stop' | 'in-cab-db' | 'commercial-gym' | 'dock-bay';
+  recommendedTab: 'rest-stop' | 'light-db' | 'road-warrior' | 'dock-drills' | 'hos-recovery';
+  recommendedProtocolId?: ProtocolDayId;
+  recommendedTitle: string;
+  recommendedDurationMinutes: number;
+  hydrationTargetOz: number;
+  tacticalDirective: string;
+  completedAt: string;
+}
+
 export interface DriverAccount {
   id: string;
   email: string;
@@ -175,6 +190,9 @@ export interface DriverAccount {
   trialStartDate?: string;
   trialExpiresDate?: string;
   subscriptionRenewsDate?: string;
+  hasCompletedTour?: boolean;
+  lastDailyCheckInDate?: string;
+  activeDailyPlan?: DailyShiftCheckIn;
 }
 
 // ==========================================
