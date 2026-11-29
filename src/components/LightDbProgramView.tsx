@@ -21,6 +21,13 @@ import {
   getAdjustedExercise, 
   buildAdjustedTrainingDay 
 } from '../lib/workoutDifficulty';
+import {
+  useSetProgressStore,
+  calculateRoutineProgress,
+  WorkoutCardProgressBar,
+  RoutineHeaderProgressBar,
+  ExerciseCardSetProgress
+} from '../lib/setProgress';
 
 interface LightDbProgramViewProps {
   onStartDayWorkout: (day: TrainingDay) => void;
@@ -36,12 +43,30 @@ export const LightDbProgramView: React.FC<LightDbProgramViewProps> = ({
   const [selectedDayId, setSelectedDayId] = useState<string>('db-1');
   const [globalDifficulty, setGlobalDifficulty] = useState<ExerciseDifficultyLevel>('Intermediate (As listed)');
   const [exerciseDifficultyMap, setExerciseDifficultyMap] = useState<Record<string, ExerciseDifficultyLevel>>({});
+  const setProgressStore = useSetProgressStore();
 
   const selectedDay = LIGHT_DB_PROTOCOLS.find((d) => d.id === selectedDayId) || LIGHT_DB_PROTOCOLS[0];
 
   const getDifficultyForEx = (exId: string): ExerciseDifficultyLevel => {
     return exerciseDifficultyMap[exId] || globalDifficulty;
   };
+
+  const getDayTargets = (day: TrainingDay) =>
+    day.exercises.map((ex) => ({
+      id: ex.id,
+      targetSets: getAdjustedExercise(ex, getDifficultyForEx(ex.id)).sets
+    }));
+
+  const isDayLoggedInHistory = (day: TrainingDay) =>
+    loggedWorkouts.some((w) => w.title.toLowerCase().includes(day.title.toLowerCase()));
+
+  const selectedDayTargets = getDayTargets(selectedDay);
+  const selectedDayProgress = calculateRoutineProgress(
+    selectedDay.id,
+    selectedDayTargets,
+    isDayLoggedInHistory(selectedDay),
+    setProgressStore
+  );
 
   const handleExerciseDifficultyChange = (exId: string, level: ExerciseDifficultyLevel) => {
     setExerciseDifficultyMap(prev => ({
@@ -106,7 +131,12 @@ export const LightDbProgramView: React.FC<LightDbProgramViewProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {LIGHT_DB_PROTOCOLS.map((day) => {
           const isSelected = day.id === selectedDayId;
-          const isLogged = loggedWorkouts.some((w) => w.title.toLowerCase().includes(day.title.toLowerCase()));
+          const dayProgress = calculateRoutineProgress(
+            day.id,
+            getDayTargets(day),
+            isDayLoggedInHistory(day),
+            setProgressStore
+          );
 
           return (
             <button
@@ -147,19 +177,22 @@ export const LightDbProgramView: React.FC<LightDbProgramViewProps> = ({
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#202734] flex items-center justify-between text-xs font-tactical">
-                <span className="text-slate-400">{day.exercises.length} DB Movements</span>
-                {isLogged ? (
-                  <span className="flex items-center gap-1 text-emerald-400 font-bold">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>LOGGED</span>
-                  </span>
-                ) : (
-                  <span className={`flex items-center gap-0.5 ${isSelected ? 'text-[#FF6B00] font-bold' : 'text-slate-500'}`}>
-                    <span>VIEW</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </span>
-                )}
+              <div className="w-full">
+                <WorkoutCardProgressBar summary={dayProgress} />
+                <div className="mt-2.5 pt-2.5 border-t border-[#202734] flex items-center justify-between text-xs font-tactical">
+                  <span className="text-slate-400">{day.exercises.length} DB Movements</span>
+                  {dayProgress.isComplete ? (
+                    <span className="flex items-center gap-1 text-emerald-400 font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>LOGGED</span>
+                    </span>
+                  ) : (
+                    <span className={`flex items-center gap-0.5 ${isSelected ? 'text-[#FF6B00] font-bold' : 'text-slate-500'}`}>
+                      <span>VIEW</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </div>
               </div>
             </button>
           );
@@ -195,6 +228,13 @@ export const LightDbProgramView: React.FC<LightDbProgramViewProps> = ({
             <span>START ACTIVE TIMER ({selectedDay.durationMinutes} MIN)</span>
           </button>
         </div>
+
+        {/* Daily Routine Completion Progress Bar */}
+        <RoutineHeaderProgressBar
+          summary={selectedDayProgress}
+          exercises={selectedDayTargets}
+          routineLabel={`LIGHT DB ROUTINE 0${selectedDay.dayNumber} COMPLETION`}
+        />
 
         {/* Tactical Requirements Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -263,6 +303,7 @@ export const LightDbProgramView: React.FC<LightDbProgramViewProps> = ({
             {selectedDay.exercises.map((ex, idx) => {
               const currentExDiff = getDifficultyForEx(ex.id);
               const adjusted = getAdjustedExercise(ex, currentExDiff);
+              const exLoggedSets = selectedDayProgress.exerciseBreakdown[ex.id]?.logged || 0;
 
               return (
                 <div
@@ -319,6 +360,15 @@ export const LightDbProgramView: React.FC<LightDbProgramViewProps> = ({
                       />
                     </div>
                   </div>
+
+                  {/* Visual Progress Bar & Set Logger for this Movement */}
+                  <ExerciseCardSetProgress
+                    dayId={selectedDay.id}
+                    exerciseId={ex.id}
+                    targetSets={adjusted.sets}
+                    loggedSets={exLoggedSets}
+                    allRoutineExercises={selectedDayTargets}
+                  />
 
                   {/* Coaching Cues & Tactical Setup */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 text-xs">

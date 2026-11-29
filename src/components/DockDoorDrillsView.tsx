@@ -18,6 +18,15 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { DifficultyToggle, ExerciseDifficultyLevel } from '../lib/workoutDifficulty';
+import {
+  useSetProgressStore,
+  calculateRoutineProgress,
+  setExerciseLoggedSets,
+  markAllRoutineSetsComplete,
+  WorkoutCardProgressBar,
+  RoutineHeaderProgressBar,
+  ExerciseCardSetProgress
+} from '../lib/setProgress';
 
 interface DockDoorDrillsViewProps {
   onLogWorkout?: (entry: WorkoutLogEntry) => void;
@@ -41,10 +50,25 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
   const [selectedDrill, setSelectedDrill] = useState<DockDrill>(DOCK_DOOR_DRILLS[0]);
   const [activeDrillRunning, setActiveDrillRunning] = useState<DockDrill | null>(null);
   const [activeAdjustedExercises, setActiveAdjustedExercises] = useState<AdjustedDrillExercise[]>([]);
+  const setProgressStore = useSetProgressStore();
 
   // Difficulty State
   const [globalDifficulty, setGlobalDifficulty] = useState<ExerciseDifficultyLevel>('Intermediate (As listed)');
   const [exerciseDifficulties, setExerciseDifficulties] = useState<Record<string, ExerciseDifficultyLevel>>({});
+
+  const getDrillTargets = (drill: DockDrill) =>
+    drill.exercises.map((_, idx) => ({
+      id: `${drill.id}-ex-${idx}`,
+      targetSets: 1
+    }));
+
+  const selectedDrillTargets = getDrillTargets(selectedDrill);
+  const selectedDrillProgress = calculateRoutineProgress(
+    selectedDrill.id,
+    selectedDrillTargets,
+    false,
+    setProgressStore
+  );
 
   const getDifficultyForIndex = (drillId: string, exIdx: number): ExerciseDifficultyLevel => {
     return exerciseDifficulties[`${drillId}-${exIdx}`] || globalDifficulty;
@@ -140,6 +164,11 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
 
   const advanceToNextExercise = (): number => {
     if (!activeDrillRunning || activeAdjustedExercises.length === 0) return 0;
+    setExerciseLoggedSets(
+      activeDrillRunning.id,
+      `${activeDrillRunning.id}-ex-${currentExerciseIndex}`,
+      1
+    );
     if (currentExerciseIndex < activeAdjustedExercises.length - 1) {
       const nextIdx = currentExerciseIndex + 1;
       setCurrentExerciseIndex(nextIdx);
@@ -169,6 +198,9 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
   };
 
   const handleDrillComplete = () => {
+    if (activeDrillRunning) {
+      markAllRoutineSetsComplete(activeDrillRunning.id, getDrillTargets(activeDrillRunning));
+    }
     setIsCompletedModalOpen(true);
     confetti({
       particleCount: 75,
@@ -195,8 +227,6 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
     setActiveDrillRunning(null);
     setIsCompletedModalOpen(false);
   };
-
-  const currentExercise = activeDrillRunning?.exercises[currentExerciseIndex];
 
   return (
     <div className="space-y-6">
@@ -238,6 +268,13 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
 
           {DOCK_DOOR_DRILLS.map((drill, idx) => {
             const isSelected = selectedDrill.id === drill.id;
+            const drillProgress = calculateRoutineProgress(
+              drill.id,
+              getDrillTargets(drill),
+              false,
+              setProgressStore
+            );
+
             return (
               <div
                 key={drill.id}
@@ -261,6 +298,8 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
                     {drill.intensity}
                   </span>
                 </div>
+
+                <WorkoutCardProgressBar summary={drillProgress} compact />
 
                 <div className="flex items-center justify-between text-xs font-tactical text-slate-400 pt-2 border-t border-[#1C2636]">
                   <span className="flex items-center gap-1.5 text-slate-300">
@@ -302,6 +341,14 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
             <p className="text-xs text-slate-300 font-tactical leading-relaxed mt-4">
               {selectedDrill.description}
             </p>
+
+            <div className="my-4">
+              <RoutineHeaderProgressBar
+                summary={selectedDrillProgress}
+                exercises={selectedDrillTargets}
+                routineLabel="DOCK DRILL COMPLETION"
+              />
+            </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 my-4">
               <div className="bg-[#0A0D12] p-3 rounded-xl border border-[#1A222E]">
@@ -352,6 +399,8 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
                 {selectedDrill.exercises.map((ex, idx) => {
                   const currentDiff = getDifficultyForIndex(selectedDrill.id, idx);
                   const adjusted = getAdjustedDrillExercise(ex, currentDiff);
+                  const exId = `${selectedDrill.id}-ex-${idx}`;
+                  const exLoggedSets = selectedDrillProgress.exerciseBreakdown[exId]?.logged || 0;
 
                   return (
                     <div
@@ -405,6 +454,16 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
                           />
                         </div>
                       </div>
+
+                      {/* Visual Progress Bar & Interval Logger for this Movement */}
+                      <ExerciseCardSetProgress
+                        dayId={selectedDrill.id}
+                        exerciseId={exId}
+                        targetSets={1}
+                        loggedSets={exLoggedSets}
+                        allRoutineExercises={selectedDrillTargets}
+                        unitLabel="Interval"
+                      />
 
                       {/* Movement Instruction */}
                       <div className="text-[11px] font-tactical text-slate-300 bg-[#090D13] px-3 py-1.5 rounded-lg border border-[#161E2B] flex items-center justify-between">

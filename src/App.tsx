@@ -51,10 +51,11 @@ import {
 import { TrainingDay, WorkoutLogEntry, DriverAccount, DailyShiftCheckIn } from './types';
 import { isCoachUser, isAdminUser } from './lib/coaching';
 import { checkAndTriggerDueReminder } from './lib/notifications';
-import { ShieldCheck, Truck, Award, Mail, Dumbbell, Zap, Utensils, Bed, Droplet, UserPlus, LogIn, Download, Tag, Lock, Smartphone, ArrowRight, Clock, Sun, Moon, Megaphone, Edit3 } from 'lucide-react';
+import { ShieldCheck, Truck, Award, Mail, Dumbbell, Zap, Utensils, Bed, Droplet, UserPlus, LogIn, Download, Tag, Lock, Smartphone, ArrowRight, Clock, Sun, Moon, Megaphone, Edit3, Stethoscope } from 'lucide-react';
 import { ActivateTrialOnboardingScreen } from './components/ActivateTrialOnboardingScreen';
 import { DriverFeatureTourModal } from './components/DriverFeatureTourModal';
 import { DailyShiftCheckInModal } from './components/DailyShiftCheckInModal';
+import { DotPhysicalView } from './components/DotPhysicalView';
 
 export default function App() {
   const { isInstalled } = usePWAInstall();
@@ -260,7 +261,7 @@ export default function App() {
   }, [isAndroidHubOpen, isAuthModalOpen, activeWorkoutDay, activeTab]);
 
   const handleTabChangeWithHistory = (newTab: ActiveNavTab) => {
-    if (effectiveTier === 'none' && !isAdmin && ['rest-stop', 'light-db', 'road-warrior', 'flatbed-ready', 'dock-drills', 'custom-plan', 'hub-runner', 'nutrition', 'hos-recovery', 'hydration', 'logbook'].includes(newTab)) {
+    if (effectiveTier === 'none' && !isAdmin && ['rest-stop', 'light-db', 'road-warrior', 'flatbed-ready', 'dock-drills', 'custom-plan', 'dot-physical', 'hub-runner', 'nutrition', 'hos-recovery', 'hydration', 'logbook'].includes(newTab)) {
       if (membership.trialExpiresDate) {
         showToast('14-Day Free Trial expired. Redirecting to subscription packages.');
         setActiveTab('pricing');
@@ -428,173 +429,104 @@ export default function App() {
       )}
 
       {/* Main Content Body - pb-28 ensures content scrolls above Android Bottom Navigation */}
-      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 pb-28 md:pb-8 flex-1 space-y-6">
-        {/* Today's Active Driving Shift Plan of Action Card */}
-        {todayShiftPlan ? (
-          <div className="bg-gradient-to-r from-[#111722] via-[#151D2B] to-[#0F141E] border border-[#FF6B00]/60 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded bg-[#FF6B00] text-[#090C10] text-[10px] font-mono font-black uppercase tracking-wider flex items-center gap-1">
-                  <Clock className="w-3 h-3 stroke-[2.5]" />
-                  <span>TODAY'S SHIFT PLAN • {todayShiftPlan.estimatedShiftHours}H DRIVE DAY</span>
-                </span>
-                <span className="px-2.5 py-0.5 rounded bg-emerald-950/90 text-emerald-400 border border-emerald-600/50 text-[10px] font-mono font-bold uppercase flex items-center gap-1">
-                  {todayShiftPlan.workoutTiming === 'before-shift' ? (
-                    <>
-                      <Sun className="w-3 h-3 text-amber-400" />
-                      <span>WORKOUT BEFORE SHIFT ({todayShiftPlan.recommendedDurationMinutes}M)</span>
-                    </>
-                  ) : todayShiftPlan.workoutTiming === 'after-shift' ? (
-                    <>
-                      <Moon className="w-3 h-3 text-sky-400" />
-                      <span>WORKOUT AFTER SHIFT ({todayShiftPlan.recommendedDurationMinutes}M)</span>
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="w-3 h-3 text-emerald-400" />
-                      <span>MID-SHIFT DOCK DRILL ({todayShiftPlan.recommendedDurationMinutes}M)</span>
-                    </>
-                  )}
-                </span>
-                <span className="px-2.5 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-700/50 text-[10px] font-mono font-bold uppercase flex items-center gap-1">
-                  <Droplet className="w-3 h-3" />
-                  <span>TARGET: {todayShiftPlan.hydrationTargetOz} OZ WATER</span>
-                </span>
-              </div>
-              <h3 className="text-sm sm:text-base font-black text-white font-heading uppercase tracking-wide">
-                Recommended Action: <span className="text-[#FF6B00]">{todayShiftPlan.recommendedTitle}</span>
-              </h3>
-              <p className="text-xs text-slate-300 font-tactical max-w-3xl leading-relaxed">
-                {todayShiftPlan.tacticalDirective}
-              </p>
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 pb-28 md:pb-8 flex-1 space-y-5">
+        {/* Streamlined Daily Driver Command Strip (Shift Plan + DOT Physical Quick Check + Trial Status in 1 Clean Bar) */}
+        <div className="bg-[#111620] border border-[#232E40] rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-lg">
+          {/* Left: Today's Shift Plan Summary */}
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#FF6B00]/15 border border-[#FF6B00]/40 flex items-center justify-center shrink-0">
+              <Clock className="w-4 h-4 text-[#FF6B00]" />
             </div>
-
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 w-full lg:w-auto">
-              <button
-                type="button"
-                onClick={() => handleTabChangeWithHistory(todayShiftPlan.recommendedTab)}
-                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] font-tactical font-black text-xs uppercase tracking-wider shadow-lg shadow-[#FF6B00]/20 transition flex items-center justify-center gap-1.5"
-              >
-                <span>Go To Protocol</span>
-                <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsDailyCheckInOpen(true)}
-                className="px-3.5 py-2.5 rounded-xl bg-[#182130] hover:bg-[#222E42] text-slate-300 hover:text-white border border-[#2C3A52] font-tactical font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5"
-                title="Adjust today's shift duration or before/after workout timing"
-              >
-                <Edit3 className="w-3.5 h-3.5 text-[#FF6B00]" />
-                <span>Adjust Shift</span>
-              </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setIsTourOpen(true)}
-                  className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/50 font-tactical font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5"
-                  title="Open Feature Tour for Promoting"
-                >
-                  <Megaphone className="w-3.5 h-3.5 text-[#FF6B00]" />
-                  <span>Promo Tour</span>
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="bg-gradient-to-r from-[#131A26] to-[#0E131C] border border-[#FF6B00]/50 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FF6B00]/15 border border-[#FF6B00]/40 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5 text-[#FF6B00]" />
-              </div>
-              <div>
-                <h4 className="text-xs sm:text-sm font-black text-white uppercase font-heading tracking-wide">
-                  Daily Driving Shift Check-In Ready
-                </h4>
-                <p className="text-[11px] text-slate-400 font-tactical">
-                  Estimate your shift hours today to lock in your Pre-Shift or Post-Shift workout plan of action.
+            {todayShiftPlan ? (
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded bg-[#FF6B00] text-[#090C10] text-[10px] font-mono font-black uppercase">
+                    {todayShiftPlan.estimatedShiftHours}H SHIFT
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[#182232] text-slate-200 border border-[#2A3950] text-[10px] font-mono font-bold uppercase">
+                    {todayShiftPlan.workoutTiming === 'before-shift'
+                      ? 'PRE-SHIFT'
+                      : todayShiftPlan.workoutTiming === 'after-shift'
+                      ? 'POST-SHIFT'
+                      : 'MID-SHIFT'}{' '}
+                    • {todayShiftPlan.recommendedDurationMinutes}M
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-700/50 text-[10px] font-mono font-bold uppercase">
+                    {todayShiftPlan.hydrationTargetOz} OZ WATER
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm font-bold text-white truncate mt-1">
+                  Today’s Plan: <span className="text-[#FF6B00]">{todayShiftPlan.recommendedTitle}</span>
                 </p>
               </div>
-            </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            ) : (
+              <div>
+                <h4 className="text-xs sm:text-sm font-black text-white uppercase font-heading tracking-wide">
+                  Daily Shift Check-In
+                </h4>
+                <p className="text-[11px] text-slate-400 font-tactical">
+                  Set today’s driving shift hours to lock in your pre- or post-shift workout plan.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Right: Quick Action Buttons (Shift Plan, DOT Physical Pass/Fail, Trial Badge) */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {todayShiftPlan ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleTabChangeWithHistory(todayShiftPlan.recommendedTab)}
+                  className="px-3.5 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] font-tactical font-black text-xs uppercase tracking-wider transition flex items-center gap-1.5"
+                >
+                  <span>Open Today’s Routine</span>
+                  <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsDailyCheckInOpen(true)}
+                  className="px-3 py-2 rounded-xl bg-[#182130] hover:bg-[#222E42] text-slate-300 hover:text-white border border-[#2C3A52] font-tactical font-bold text-xs uppercase transition flex items-center gap-1"
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-[#FF6B00]" />
+                  <span>Edit Shift</span>
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
                 onClick={() => setIsDailyCheckInOpen(true)}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] font-tactical font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] font-tactical font-black text-xs uppercase tracking-wider transition flex items-center gap-1.5"
               >
                 <span>Start Daily Check-In</span>
                 <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
               </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setIsTourOpen(true)}
-                  className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/50 font-tactical font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5 shrink-0"
-                >
-                  <Megaphone className="w-3.5 h-3.5 text-[#FF6B00]" />
-                  <span>Promo Tour</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-        {/* Offline Ready PWA Download Banner - Completely removed once app is downloaded/installed */}
-        {!isInstalled && (
-          <div className="bg-gradient-to-r from-[#151C26] via-[#10141C] to-[#151C26] border border-[#263244] rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FF6B00]/15 border border-[#FF6B00]/40 flex items-center justify-center shrink-0">
-                <Download className="w-5 h-5 text-[#FF6B00]" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="text-xs sm:text-sm font-black text-white uppercase font-heading tracking-wide">
-                    Download Linehaul Strong to Your Phone or Laptop
-                  </h4>
-                  <span className="hidden xs:inline-block px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/60 text-[9px] font-mono font-bold">
-                    OFFLINE READY
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-400 font-tactical">
-                  Run standalone without browser bars • 100% functional with 0 bars cell signal in rural rest stops
-                </p>
-              </div>
-            </div>
-            <div className="shrink-0 w-full sm:w-auto">
-              <PWAInstallButton variant="banner" />
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* Active 14-Day Free Trial Countdown Status Bar (Visible to all standard users on their active trial) */}
-        {!isAdmin && membership.tier === 'trial' && trialInfo.hasActivated && !trialInfo.isExpired && (
-          <div className="bg-gradient-to-r from-emerald-950/90 via-[#121A26] to-[#0E131D] border border-emerald-500/60 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-mono font-black uppercase tracking-wider">
-                    14-DAY FREE TRIAL ACTIVE
-                  </span>
-                  <span className="text-xs font-mono font-black text-amber-300 uppercase">
-                    {trialInfo.displayText.toUpperCase()}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-300 font-tactical mt-0.5">
-                  All road, bunk, and 53' commercial gym protocols unlocked • Once your 14-day trial expires, you'll be directed to select a subscription ($15 Starter or $30 Pro).
-                </p>
-              </div>
-            </div>
             <button
               type="button"
-              onClick={() => handleTabChangeWithHistory('pricing')}
-              className="shrink-0 w-full sm:w-auto px-3.5 py-2 rounded-xl bg-[#182334] hover:bg-[#FF6B00] text-emerald-300 hover:text-[#0A0D12] border border-emerald-500/40 hover:border-[#FF6B00] text-xs font-tactical font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5"
+              onClick={() => handleTabChangeWithHistory('dot-physical')}
+              className={`px-3 py-2 rounded-xl border font-tactical font-bold text-xs uppercase transition flex items-center gap-1.5 ${
+                activeTab === 'dot-physical'
+                  ? 'bg-emerald-500 text-[#07120C] border-emerald-400 font-black'
+                  : 'bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border-emerald-500/50'
+              }`}
             >
-              <span>View Subscription Plans</span>
-              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
+              <Stethoscope className="w-3.5 h-3.5" />
+              <span>DOT Physical: Pass / Fail</span>
             </button>
+
+            {!isAdmin && membership.tier === 'trial' && trialInfo.hasActivated && !trialInfo.isExpired && (
+              <button
+                type="button"
+                onClick={() => handleTabChangeWithHistory('pricing')}
+                className="px-3 py-2 rounded-xl bg-[#151F2E] hover:bg-[#1D2A3E] text-amber-300 border border-amber-500/40 text-[11px] font-mono font-bold uppercase transition"
+              >
+                Trial: {trialInfo.displayText}
+              </button>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Trial Expired / Not Activated Alert Banner - Directs drivers to select a subscription or activate trial */}
         {effectiveTier === 'none' && !isAdmin && (
@@ -766,6 +698,14 @@ export default function App() {
               onActivateTrial={() => setIsAuthModalOpen(true)}
             />
           )
+        )}
+
+        {activeTab === 'dot-physical' && (
+          <DotPhysicalView
+            currentDriver={currentDriver}
+            onNavigateToTab={(tab) => handleTabChangeWithHistory(tab)}
+            onStartDayWorkout={(day) => setActiveWorkoutDay(day)}
+          />
         )}
 
         {activeTab === 'pricing' && (
@@ -978,6 +918,7 @@ export default function App() {
               <button onClick={() => setActiveTab('road-warrior')} className="hover:text-white transition text-amber-300 font-semibold">Road Warrior Gym</button>
               <button onClick={() => setActiveTab('flatbed-ready')} className="hover:text-white transition text-amber-300 font-semibold">Flatbed Ready 5-Wk OTR</button>
               <button onClick={() => setActiveTab('dock-drills')} className="hover:text-white transition">Dock Door Drills</button>
+              <button onClick={() => setActiveTab('dot-physical')} className="text-emerald-400 font-bold hover:underline">DOT Physical Pass/Fail</button>
               <button onClick={() => setActiveTab('custom-plan')} className="text-[#FF6B00] font-bold hover:underline">My Custom Plan</button>
               {Boolean(currentDriver?.email && isAdminUser(currentDriver.email)) && (
                 <button onClick={() => setActiveTab('admin-center')} className="text-amber-400 font-bold hover:underline">Admin Center</button>
@@ -992,10 +933,6 @@ export default function App() {
               <button onClick={() => setActiveTab('logbook')} className="hover:text-white transition">Workout Logbook</button>
               <button onClick={() => setActiveTab('pricing')} className="text-emerald-400 font-bold hover:underline">Packages & Pricing</button>
               <button onClick={() => setActiveTab('contact')} className="text-[#FF6B00] font-bold hover:underline">Contact Coach</button>
-              <button onClick={() => setIsAndroidHubOpen(true)} className="text-[#FF6B00] font-bold flex items-center gap-1 hover:underline">
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Android App Hub</span>
-              </button>
               {!isInstalled && (
                 <div className="inline-block pl-2 border-l border-slate-700">
                   <PWAInstallButton compact={true} />

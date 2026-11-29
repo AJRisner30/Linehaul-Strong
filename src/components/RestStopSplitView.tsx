@@ -17,6 +17,13 @@ import {
   getAdjustedExercise, 
   buildAdjustedTrainingDay 
 } from '../lib/workoutDifficulty';
+import {
+  useSetProgressStore,
+  calculateRoutineProgress,
+  WorkoutCardProgressBar,
+  RoutineHeaderProgressBar,
+  ExerciseCardSetProgress
+} from '../lib/setProgress';
 
 interface RestStopSplitViewProps {
   onStartDayWorkout: (day: TrainingDay) => void;
@@ -34,12 +41,30 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
   const [selectedDayId, setSelectedDayId] = useState<string>('day-1');
   const [globalDifficulty, setGlobalDifficulty] = useState<ExerciseDifficultyLevel>('Intermediate (As listed)');
   const [exerciseDifficultyMap, setExerciseDifficultyMap] = useState<Record<string, ExerciseDifficultyLevel>>({});
+  const setProgressStore = useSetProgressStore();
 
   const selectedDay = REST_STOP_PROTOCOLS.find((d) => d.id === selectedDayId) || REST_STOP_PROTOCOLS[0];
 
   const getDifficultyForEx = (exId: string): ExerciseDifficultyLevel => {
     return exerciseDifficultyMap[exId] || globalDifficulty;
   };
+
+  const getDayTargets = (day: TrainingDay) =>
+    day.exercises.map((ex) => ({
+      id: ex.id,
+      targetSets: getAdjustedExercise(ex, getDifficultyForEx(ex.id)).sets
+    }));
+
+  const isDayLoggedInHistory = (day: TrainingDay) =>
+    loggedWorkouts.some((w) => w.title.includes(`Day ${day.dayNumber}`) || w.title.toLowerCase().includes(day.title.toLowerCase()));
+
+  const selectedDayTargets = getDayTargets(selectedDay);
+  const selectedDayProgress = calculateRoutineProgress(
+    selectedDay.id,
+    selectedDayTargets,
+    isDayLoggedInHistory(selectedDay),
+    setProgressStore
+  );
 
   const handleExerciseDifficultyChange = (exId: string, level: ExerciseDifficultyLevel) => {
     setExerciseDifficultyMap(prev => ({
@@ -113,7 +138,12 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {REST_STOP_PROTOCOLS.map((day) => {
           const isSelected = day.id === selectedDayId;
-          const isLogged = loggedWorkouts.some((w) => w.title.includes(`Day ${day.dayNumber}`));
+          const dayProgress = calculateRoutineProgress(
+            day.id,
+            getDayTargets(day),
+            isDayLoggedInHistory(day),
+            setProgressStore
+          );
 
           return (
             <button
@@ -143,7 +173,7 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
                     D{day.dayNumber}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    {isLogged && (
+                    {dayProgress.isComplete && (
                       <span className="text-[10px] font-tactical px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3" />
                         LOGGED
@@ -164,11 +194,14 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#1F2633] flex items-center justify-between text-[11px] font-tactical">
-                <span className="text-[#FF6B00] font-semibold">{day.exercises.length} Movements</span>
-                <span className="text-slate-400 flex items-center gap-1">
-                  View Detail <ChevronRight className="w-3 h-3" />
-                </span>
+              <div className="w-full">
+                <WorkoutCardProgressBar summary={dayProgress} />
+                <div className="mt-2.5 pt-2.5 border-t border-[#1F2633] flex items-center justify-between text-[11px] font-tactical">
+                  <span className="text-[#FF6B00] font-semibold">{day.exercises.length} Movements</span>
+                  <span className="text-slate-400 flex items-center gap-1">
+                    View Detail <ChevronRight className="w-3 h-3" />
+                  </span>
+                </div>
               </div>
             </button>
           );
@@ -176,8 +209,8 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
       </div>
 
       {/* Selected Day Expanded Detail & Workout Launch Card */}
-      <div className="bg-[#12151B] border border-[#222936] rounded-2xl p-5 sm:p-7 shadow-xl">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#1E2532] pb-5 mb-6">
+      <div className="bg-[#12151B] border border-[#222936] rounded-2xl p-5 sm:p-7 shadow-xl space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#1E2532] pb-5">
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <span className="px-2.5 py-0.5 rounded bg-[#FF6B00] text-[#0D0F12] text-xs font-tactical font-black uppercase">
@@ -208,6 +241,13 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
             <span>Launch Active Workout Tracker</span>
           </button>
         </div>
+
+        {/* Daily Routine Completion Progress Bar */}
+        <RoutineHeaderProgressBar
+          summary={selectedDayProgress}
+          exercises={selectedDayTargets}
+          routineLabel={`DAY ${selectedDay.dayNumber} ROUTINE COMPLETION`}
+        />
 
         {/* Master Routine Difficulty Selector */}
         <div className="bg-[#121620] border-2 border-[#243042] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md">
@@ -249,6 +289,7 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
             {selectedDay.exercises.map((ex, idx) => {
               const currentExDiff = getDifficultyForEx(ex.id);
               const adjusted = getAdjustedExercise(ex, currentExDiff);
+              const exLoggedSets = selectedDayProgress.exerciseBreakdown[ex.id]?.logged || 0;
 
               return (
                 <div
@@ -305,6 +346,15 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
                         <span className="text-slate-300 font-bold">{adjusted.restSeconds}s</span>
                       </div>
                     </div>
+
+                    {/* Visual Progress Bar & Set Logger for this Movement */}
+                    <ExerciseCardSetProgress
+                      dayId={selectedDay.id}
+                      exerciseId={ex.id}
+                      targetSets={adjusted.sets}
+                      loggedSets={exLoggedSets}
+                      allRoutineExercises={selectedDayTargets}
+                    />
 
                     <div className="p-2 rounded bg-[#0D1016] text-[11px] font-tactical text-slate-400 flex items-center justify-between border border-[#1A202A]">
                       <span>PACE:</span>

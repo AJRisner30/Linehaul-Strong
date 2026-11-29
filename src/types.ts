@@ -192,6 +192,24 @@ export interface DailyShiftCheckIn {
   completedAt: string;
 }
 
+export type DotPhysicalFailureReasonId =
+  | 'blood-pressure'
+  | 'blood-sugar'
+  | 'bmi-sleep-apnea'
+  | 'back-mobility-lifting'
+  | 'cardio-heart-rate'
+  | 'fatigue-vision-sleep';
+
+export interface DotPhysicalAssessment {
+  result: 'pass' | 'fail';
+  cardDurationMonths?: 24 | 12 | 6 | 3;
+  examDate: string;
+  failureReasons: DotPhysicalFailureReasonId[];
+  completedActionItems: string[];
+  notes?: string;
+  updatedAt: string;
+}
+
 export interface DriverAccount {
   id: string;
   email: string;
@@ -209,6 +227,7 @@ export interface DriverAccount {
   hasCompletedTour?: boolean;
   lastDailyCheckInDate?: string;
   activeDailyPlan?: DailyShiftCheckIn;
+  dotPhysicalStatus?: DotPhysicalAssessment;
 }
 
 // ==========================================

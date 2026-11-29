@@ -39,6 +39,12 @@ import {
   getAdjustedExercise, 
   buildAdjustedTrainingDay 
 } from '../lib/workoutDifficulty';
+import {
+  useSetProgressStore,
+  calculateRoutineProgress,
+  RoutineHeaderProgressBar,
+  ExerciseCardSetProgress
+} from '../lib/setProgress';
 
 interface DriverCustomPlanViewProps {
   currentDriver: Omit<DriverAccount, 'passwordHash'> | null;
@@ -60,6 +66,7 @@ export const DriverCustomPlanView: React.FC<DriverCustomPlanViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [showEnrollForm, setShowEnrollForm] = useState(false);
   const [exerciseDifficultyMap, setExerciseDifficultyMap] = useState<Record<string, ExerciseDifficultyLevel>>({});
+  const setProgressStore = useSetProgressStore();
 
   const getDifficultyForEx = (exId: string): ExerciseDifficultyLevel => {
     return exerciseDifficultyMap[exId] || 'Intermediate (As listed)';
@@ -322,135 +329,172 @@ export const DriverCustomPlanView: React.FC<DriverCustomPlanViewProps> = ({
           </div>
 
           <div className="space-y-5">
-            {activePlan.trainingDays.map((day, dIdx) => (
-              <div
-                key={day.id || dIdx}
-                className="bg-[#12161F] border-2 border-[#222B3A] hover:border-[#FF6B00]/60 rounded-2xl p-5 sm:p-6 shadow-xl transition space-y-4"
-              >
-                {/* Day Header & Start Button */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#1E2635]">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#1E2736] to-[#10141D] border-2 border-[#FF6B00] flex items-center justify-center text-white font-black font-heading text-lg shadow-md shadow-[#FF6B00]/20">
-                      D{day.dayNumber || dIdx + 1}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-base sm:text-lg font-black text-white font-heading uppercase tracking-wide">
-                          {day.title}
-                        </h4>
-                        <span className="px-2 py-0.5 rounded bg-[#1C2534] text-slate-300 text-[10px] font-tactical font-bold">
-                          {day.durationMinutes} MIN
-                        </span>
+            {activePlan.trainingDays.map((day, dIdx) => {
+              const dayId = day.id || `custom-day-${dIdx + 1}`;
+              const dayTargets = day.exercises.map((ex, exIdx) => {
+                const exId = ex.id || `custom-ex-${dIdx}-${exIdx}`;
+                return {
+                  id: exId,
+                  targetSets: getAdjustedExercise(ex, getDifficultyForEx(exId)).sets
+                };
+              });
+              const isDayLogged = loggedWorkouts.some((w) =>
+                w.title.toLowerCase().includes(day.title.toLowerCase())
+              );
+              const dayProgress = calculateRoutineProgress(
+                dayId,
+                dayTargets,
+                isDayLogged,
+                setProgressStore
+              );
+
+              return (
+                <div
+                  key={dayId}
+                  className="bg-[#12161F] border-2 border-[#222B3A] hover:border-[#FF6B00]/60 rounded-2xl p-5 sm:p-6 shadow-xl transition space-y-4"
+                >
+                  {/* Day Header & Start Button */}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#1E2635]">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#1E2736] to-[#10141D] border-2 border-[#FF6B00] flex items-center justify-center text-white font-black font-heading text-lg shadow-md shadow-[#FF6B00]/20">
+                        D{day.dayNumber || dIdx + 1}
                       </div>
-                      <p className="text-xs text-slate-400 font-tactical mt-0.5">
-                        Target: <strong className="text-white">{day.targetFocus}</strong> • {day.recommendedTime}
-                      </p>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-base sm:text-lg font-black text-white font-heading uppercase tracking-wide">
+                            {day.title}
+                          </h4>
+                          <span className="px-2 py-0.5 rounded bg-[#1C2534] text-slate-300 text-[10px] font-tactical font-bold">
+                            {day.durationMinutes} MIN
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 font-tactical mt-0.5">
+                          Target: <strong className="text-white">{day.targetFocus}</strong> • {day.recommendedTime}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Primary Start Workout Action */}
+                    <button
+                      onClick={() => onStartCustomWorkout(buildAdjustedTrainingDay({ ...day, id: dayId }, exerciseDifficultyMap))}
+                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05E00] text-[#0A0D12] text-xs font-tactical font-black uppercase tracking-wider transition shadow-lg shadow-[#FF6B00]/25 flex items-center justify-center gap-2 shrink-0"
+                    >
+                      <Play className="w-4 h-4 fill-current" />
+                      <span>Start Day {day.dayNumber || dIdx + 1} Workout</span>
+                    </button>
+                  </div>
+
+                  {/* Daily Routine Completion Progress Bar */}
+                  <RoutineHeaderProgressBar
+                    summary={dayProgress}
+                    exercises={dayTargets}
+                    routineLabel={`CUSTOM DAY ${day.dayNumber || dIdx + 1} COMPLETION`}
+                  />
+
+                  {/* Day Exercises List */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-tactical text-slate-300 uppercase tracking-wider font-bold block">
+                        PROGRAMMED RIG MOVEMENTS ({day.exercises.length}):
+                      </span>
+                      <span className="text-xs font-tactical text-emerald-400 font-bold">
+                        PACE: Slow and controlled
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      {day.exercises.map((ex, exIdx) => {
+                        const exId = ex.id || `custom-ex-${dIdx}-${exIdx}`;
+                        const currentDiff = getDifficultyForEx(exId);
+                        const adjusted = getAdjustedExercise(ex, currentDiff);
+                        const exLoggedSets = dayProgress.exerciseBreakdown[exId]?.logged || 0;
+
+                        return (
+                          <div
+                            key={exId}
+                            className="bg-[#161C26] border border-[#253042] hover:border-[#38465B] rounded-xl p-4 space-y-3 flex flex-col justify-between transition"
+                          >
+                            <div className="space-y-2.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="w-5 h-5 rounded-full bg-[#1F2938] text-[#FF6B00] text-[10px] font-bold flex items-center justify-center shrink-0">
+                                      {exIdx + 1}
+                                    </span>
+                                    <h5 className="text-xs sm:text-sm font-bold text-white uppercase font-heading">
+                                      {ex.name}
+                                    </h5>
+                                  </div>
+                                  <span className="text-[11px] text-slate-400 block mt-1">
+                                    Anchor: <strong className="text-slate-300">{ex.rigAnchor}</strong> ({ex.equipment})
+                                  </span>
+                                </div>
+
+                                <span className="px-2 py-0.5 rounded bg-[#1C2534] text-[#FF6B00] border border-[#2B394D] text-[11px] font-mono font-bold shrink-0">
+                                  {adjusted.sets} sets × {adjusted.repsOrDuration}
+                                </span>
+                              </div>
+
+                              {/* Individual Exercise Difficulty Toggle */}
+                              <div className="bg-[#0B0E14] p-2 rounded-lg border border-[#1E2533] flex flex-col gap-1.5 w-full min-w-0">
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                  <span className="text-[10px] font-tactical uppercase font-bold text-slate-400 shrink-0">
+                                    Difficulty Toggle:
+                                  </span>
+                                  <span className={`text-[10px] font-tactical font-bold px-2 py-0.5 rounded border truncate ${adjusted.levelBadge.colorClasses}`}>
+                                    {adjusted.levelBadge.label} • {adjusted.levelBadge.sublabel}
+                                  </span>
+                                </div>
+                                <DifficultyToggle
+                                  currentLevel={currentDiff}
+                                  onChange={(lvl) => handleExerciseDifficultyChange(exId, lvl)}
+                                  size="sm"
+                                />
+                              </div>
+
+                              {/* Visual Progress Bar & Set Logger for this Movement */}
+                              <ExerciseCardSetProgress
+                                dayId={dayId}
+                                exerciseId={exId}
+                                targetSets={adjusted.sets}
+                                loggedSets={exLoggedSets}
+                                allRoutineExercises={dayTargets}
+                              />
+
+                              {/* Quick Specs Strip */}
+                              <div className="grid grid-cols-2 gap-2 text-[11px] font-tactical bg-[#0E131A] p-2 rounded-lg border border-[#1A222F]">
+                                <div>
+                                  <span className="text-[10px] text-slate-500 uppercase block font-bold">PACE:</span>
+                                  <span className="text-emerald-400 font-bold">{adjusted.tempo || 'Slow and controlled'}</span>
+                                </div>
+                                <div>
+                                  <span className="text-[10px] text-slate-500 uppercase block font-bold">RECOVERY:</span>
+                                  <span className="text-slate-300 font-bold">{adjusted.restSeconds}s Rest</span>
+                                </div>
+                              </div>
+
+                              <div className="p-2 rounded-lg bg-[#0F131A] border border-[#1E2533] text-[11px] text-slate-300">
+                                <span className="text-[#FF6B00] font-bold block mb-0.5 font-tactical text-[10px] uppercase">
+                                  COACH AJ CUE (SLOW &amp; CONTROLLED):
+                                </span>
+                                "{adjusted.coachingCue}"
+                              </div>
+                            </div>
+
+                            {ex.posturalBenefit && (
+                              <div className="pt-2 border-t border-[#1E2736] text-[10px] text-emerald-400 font-tactical flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                                <span>{ex.posturalBenefit}</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-
-                  {/* Primary Start Workout Action */}
-                  <button
-                    onClick={() => onStartCustomWorkout(buildAdjustedTrainingDay(day, exerciseDifficultyMap))}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05E00] text-[#0A0D12] text-xs font-tactical font-black uppercase tracking-wider transition shadow-lg shadow-[#FF6B00]/25 flex items-center justify-center gap-2 shrink-0"
-                  >
-                    <Play className="w-4 h-4 fill-current" />
-                    <span>Start Day {day.dayNumber || dIdx + 1} Workout</span>
-                  </button>
                 </div>
-
-                {/* Day Exercises List */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-tactical text-slate-300 uppercase tracking-wider font-bold block">
-                      PROGRAMMED RIG MOVEMENTS ({day.exercises.length}):
-                    </span>
-                    <span className="text-xs font-tactical text-emerald-400 font-bold">
-                      PACE: Slow and controlled
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {day.exercises.map((ex, exIdx) => {
-                      const exId = ex.id || `custom-ex-${dIdx}-${exIdx}`;
-                      const currentDiff = getDifficultyForEx(exId);
-                      const adjusted = getAdjustedExercise(ex, currentDiff);
-
-                      return (
-                        <div
-                          key={exId}
-                          className="bg-[#161C26] border border-[#253042] hover:border-[#38465B] rounded-xl p-4 space-y-3 flex flex-col justify-between transition"
-                        >
-                          <div className="space-y-2.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <div className="flex items-center gap-1.5">
-                                  <span className="w-5 h-5 rounded-full bg-[#1F2938] text-[#FF6B00] text-[10px] font-bold flex items-center justify-center shrink-0">
-                                    {exIdx + 1}
-                                  </span>
-                                  <h5 className="text-xs sm:text-sm font-bold text-white uppercase font-heading">
-                                    {ex.name}
-                                  </h5>
-                                </div>
-                                <span className="text-[11px] text-slate-400 block mt-1">
-                                  Anchor: <strong className="text-slate-300">{ex.rigAnchor}</strong> ({ex.equipment})
-                                </span>
-                              </div>
-
-                              <span className="px-2 py-0.5 rounded bg-[#1C2534] text-[#FF6B00] border border-[#2B394D] text-[11px] font-mono font-bold shrink-0">
-                                {adjusted.sets} sets × {adjusted.repsOrDuration}
-                              </span>
-                            </div>
-
-                            {/* Individual Exercise Difficulty Toggle */}
-                            <div className="bg-[#0B0E14] p-2 rounded-lg border border-[#1E2533] flex flex-col gap-1.5 w-full min-w-0">
-                              <div className="flex items-center justify-between gap-2 min-w-0">
-                                <span className="text-[10px] font-tactical uppercase font-bold text-slate-400 shrink-0">
-                                  Difficulty Toggle:
-                                </span>
-                                <span className={`text-[10px] font-tactical font-bold px-2 py-0.5 rounded border truncate ${adjusted.levelBadge.colorClasses}`}>
-                                  {adjusted.levelBadge.label} • {adjusted.levelBadge.sublabel}
-                                </span>
-                              </div>
-                              <DifficultyToggle
-                                currentLevel={currentDiff}
-                                onChange={(lvl) => handleExerciseDifficultyChange(exId, lvl)}
-                                size="sm"
-                              />
-                            </div>
-
-                            {/* Quick Specs Strip */}
-                            <div className="grid grid-cols-2 gap-2 text-[11px] font-tactical bg-[#0E131A] p-2 rounded-lg border border-[#1A222F]">
-                              <div>
-                                <span className="text-[10px] text-slate-500 uppercase block font-bold">PACE:</span>
-                                <span className="text-emerald-400 font-bold">{adjusted.tempo || 'Slow and controlled'}</span>
-                              </div>
-                              <div>
-                                <span className="text-[10px] text-slate-500 uppercase block font-bold">RECOVERY:</span>
-                                <span className="text-slate-300 font-bold">{adjusted.restSeconds}s Rest</span>
-                              </div>
-                            </div>
-
-                            <div className="p-2 rounded-lg bg-[#0F131A] border border-[#1E2533] text-[11px] text-slate-300">
-                              <span className="text-[#FF6B00] font-bold block mb-0.5 font-tactical text-[10px] uppercase">
-                                COACH AJ CUE (SLOW &amp; CONTROLLED):
-                              </span>
-                              "{adjusted.coachingCue}"
-                            </div>
-                          </div>
-
-                          {ex.posturalBenefit && (
-                            <div className="pt-2 border-t border-[#1E2736] text-[10px] text-emerald-400 font-tactical flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                              <span>{ex.posturalBenefit}</span>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

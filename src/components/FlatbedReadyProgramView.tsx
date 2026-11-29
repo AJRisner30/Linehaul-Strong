@@ -33,6 +33,13 @@ import {
   getAdjustedExercise,
   buildAdjustedTrainingDay
 } from '../lib/workoutDifficulty';
+import {
+  useSetProgressStore,
+  calculateRoutineProgress,
+  WorkoutCardProgressBar,
+  RoutineHeaderProgressBar,
+  ExerciseCardSetProgress
+} from '../lib/setProgress';
 
 interface FlatbedReadyProgramViewProps {
   onStartDayWorkout: (day: TrainingDay) => void;
@@ -51,6 +58,7 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
   const [completedResetSteps, setCompletedResetSteps] = useState<Record<number, boolean>>({});
   const [globalDifficulty, setGlobalDifficulty] = useState<ExerciseDifficultyLevel>('Intermediate (As listed)');
   const [exerciseDifficultyMap, setExerciseDifficultyMap] = useState<Record<string, ExerciseDifficultyLevel>>({});
+  const setProgressStore = useSetProgressStore();
 
   const activeWeekConfig =
     FLATBED_READY_WEEKS.find((w) => w.weekNumber === selectedWeek) || FLATBED_READY_WEEKS[0];
@@ -69,6 +77,25 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
   const getDifficultyForEx = (exId: string): ExerciseDifficultyLevel => {
     return exerciseDifficultyMap[exId] || globalDifficulty;
   };
+
+  const getDayTargetsForWeek = (day: TrainingDay) => {
+    const progressed = getFlatbedDayForWeek(day, selectedWeek);
+    return progressed.exercises.map((ex) => ({
+      id: ex.id,
+      targetSets: getAdjustedExercise(ex, getDifficultyForEx(ex.id)).sets
+    }));
+  };
+
+  const isDayLoggedInHistory = (day: TrainingDay) =>
+    loggedWorkouts.some((w) => w.title.toLowerCase().includes(day.title.toLowerCase()));
+
+  const selectedDayTargets = getDayTargetsForWeek(baseSelectedDay);
+  const selectedDayProgress = calculateRoutineProgress(
+    weekProgressedDay.id,
+    selectedDayTargets,
+    isDayLoggedInHistory(baseSelectedDay),
+    setProgressStore
+  );
 
   const handleExerciseDifficultyChange = (exId: string, level: ExerciseDifficultyLevel) => {
     setExerciseDifficultyMap((prev) => ({
@@ -291,8 +318,11 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {FLATBED_READY_PROTOCOLS.map((day) => {
           const isSelected = day.id === selectedDayId;
-          const isLogged = loggedWorkouts.some((w) =>
-            w.title.toLowerCase().includes(day.title.toLowerCase())
+          const dayProgress = calculateRoutineProgress(
+            day.id,
+            getDayTargetsForWeek(day),
+            isDayLoggedInHistory(day),
+            setProgressStore
           );
 
           return (
@@ -341,25 +371,28 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#202734] flex items-center justify-between text-xs font-tactical">
-                <span className="text-slate-400">
-                  {day.id === 'fb-4' ? '5-Station Metcon' : `${day.exercises.length} Flatbed Lifts`}
-                </span>
-                {isLogged ? (
-                  <span className="flex items-center gap-1 text-emerald-400 font-bold">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>DONE</span>
+              <div className="w-full">
+                <WorkoutCardProgressBar summary={dayProgress} />
+                <div className="mt-2.5 pt-2.5 border-t border-[#202734] flex items-center justify-between text-xs font-tactical">
+                  <span className="text-slate-400">
+                    {day.id === 'fb-4' ? '5-Station Metcon' : `${day.exercises.length} Flatbed Lifts`}
                   </span>
-                ) : (
-                  <span
-                    className={`flex items-center gap-0.5 ${
-                      isSelected ? 'text-[#FF6B00] font-bold' : 'text-slate-500'
-                    }`}
-                  >
-                    <span>VIEW</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </span>
-                )}
+                  {dayProgress.isComplete ? (
+                    <span className="flex items-center gap-1 text-emerald-400 font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>DONE</span>
+                    </span>
+                  ) : (
+                    <span
+                      className={`flex items-center gap-0.5 ${
+                        isSelected ? 'text-[#FF6B00] font-bold' : 'text-slate-500'
+                      }`}
+                    >
+                      <span>VIEW</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </div>
               </div>
             </button>
           );
@@ -399,6 +432,13 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
             <span>START ACTIVE TIMER ({weekProgressedDay.durationMinutes} MIN)</span>
           </button>
         </div>
+
+        {/* Daily Routine Completion Progress Bar */}
+        <RoutineHeaderProgressBar
+          summary={selectedDayProgress}
+          exercises={selectedDayTargets}
+          routineLabel={`FLATBED DAY 0${baseSelectedDay.dayNumber} (${activeWeekConfig.label.toUpperCase()}) COMPLETION`}
+        />
 
         {/* Active Week Rule Callout */}
         <div className="p-3.5 rounded-xl bg-[#161D29] border border-[#FF6B00]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-tactical">
@@ -462,6 +502,7 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
             {weekProgressedDay.exercises.map((ex, index) => {
               const currentExDiff = getDifficultyForEx(ex.id);
               const adjusted = getAdjustedExercise(ex, currentExDiff);
+              const exLoggedSets = selectedDayProgress.exerciseBreakdown[ex.id]?.logged || 0;
 
               return (
                 <div
@@ -519,6 +560,16 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
                       />
                     </div>
                   </div>
+
+                  {/* Visual Progress Bar & Set/Round Logger for this Movement */}
+                  <ExerciseCardSetProgress
+                    dayId={weekProgressedDay.id}
+                    exerciseId={ex.id}
+                    targetSets={adjusted.sets}
+                    loggedSets={exLoggedSets}
+                    allRoutineExercises={selectedDayTargets}
+                    unitLabel={isMetconDay ? 'Round' : 'Set'}
+                  />
 
                   {/* Rig Setup & Tempo Parameters */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-tactical pt-1">

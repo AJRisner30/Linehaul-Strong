@@ -235,7 +235,7 @@ export function getTrialTimeRemaining(expiresDateStr?: string): {
  */
 export function isFeatureUnlocked(
   tier: MembershipTier,
-  feature: 'road-warrior' | 'flatbed-ready' | 'custom-plan' | 'coach-direct' | 'hub-runner' | 'telemetry-export' | 'rest-stop' | 'light-db' | 'dock-drills' | 'nutrition' | 'hos-recovery' | 'hydration'
+  feature: 'road-warrior' | 'flatbed-ready' | 'custom-plan' | 'coach-direct' | 'hub-runner' | 'telemetry-export' | 'rest-stop' | 'light-db' | 'dock-drills' | 'nutrition' | 'hos-recovery' | 'hydration' | 'dot-physical'
 ): boolean {
   // Pro ($30) and Fleet tiers unlock 100% of the platform
   if (tier === 'pro' || tier === 'fleet' || tier === 'fleet_pending') {

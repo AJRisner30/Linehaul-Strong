@@ -7,6 +7,12 @@ import {
   ExerciseDifficultyLevel, 
   getAdjustedExercise 
 } from '../lib/workoutDifficulty';
+import {
+  getSetProgressStore,
+  setExerciseLoggedSets,
+  markAllRoutineSetsComplete,
+  SvgProgressTrack
+} from '../lib/setProgress';
 
 interface WorkoutRunnerProps {
   day: TrainingDay;
@@ -25,7 +31,10 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
   const [restTimeRemaining, setRestTimeRemaining] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [completedExercises, setCompletedExercises] = useState<Record<string, number>>({});
+  const [completedExercises, setCompletedExercises] = useState<Record<string, number>>(() => {
+    const existing = getSetProgressStore()[day.id]?.exercises;
+    return existing ? { ...existing } : {};
+  });
   const [elapsedTotalSec, setElapsedTotalSec] = useState(0);
   const [difficultyMap, setDifficultyMap] = useState<Record<string, ExerciseDifficultyLevel>>({});
 
@@ -33,6 +42,21 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
   const currentExercise = baseExercise;
   const currentDiff = difficultyMap[baseExercise.id] || 'Intermediate (As listed)';
   const currentAdjusted = getAdjustedExercise(baseExercise, currentDiff);
+
+  const routineTargets = day.exercises.map((ex) => {
+    const diff = difficultyMap[ex.id] || 'Intermediate (As listed)';
+    return {
+      id: ex.id,
+      targetSets: getAdjustedExercise(ex, diff).sets
+    };
+  });
+
+  const totalRoutineSets = routineTargets.reduce((acc, item) => acc + Math.max(1, item.targetSets), 0);
+  const totalLoggedSets = routineTargets.reduce((acc, item) => {
+    const logged = completedExercises[item.id] || 0;
+    return acc + Math.min(item.targetSets, logged);
+  }, 0);
+  const routinePercentage = totalRoutineSets > 0 ? Math.round((totalLoggedSets / totalRoutineSets) * 100) : 0;
 
   const handleDifficultyChange = (lvl: ExerciseDifficultyLevel) => {
     setDifficultyMap(prev => ({
@@ -99,11 +123,12 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
 
   const handleCompleteSet = () => {
     playBeep(880, 150);
-    const newCount = (completedExercises[baseExercise.id] || 0) + 1;
+    const newCount = Math.max(currentSet, (completedExercises[baseExercise.id] || 0) + 1);
     setCompletedExercises({
       ...completedExercises,
       [baseExercise.id]: newCount
     });
+    setExerciseLoggedSets(day.id, baseExercise.id, newCount);
 
     if (currentSet < currentAdjusted.sets) {
       setCurrentSet((s) => s + 1);
@@ -128,6 +153,7 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
   };
 
   const handleFinishEntireWorkout = () => {
+    markAllRoutineSetsComplete(day.id, routineTargets);
     confetti({
       particleCount: 100,
       spread: 70,
@@ -182,45 +208,64 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-[#080A0C]/95 backdrop-blur-md flex flex-col justify-between overflow-y-auto">
       {/* Top Protocol Header */}
-      <div className="border-b border-[#1E2530] bg-[#0E1116] px-4 py-3 flex items-center justify-between sticky top-0 z-20">
-        <div className="flex items-center gap-3">
-          <span className="w-8 h-8 rounded-lg bg-[#FF6B00] text-[#0D0F12] font-black font-heading flex items-center justify-center text-sm shadow">
-            D{day.dayNumber}
-          </span>
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-white uppercase font-heading tracking-wide">
-              {day.title}
-            </h2>
-            <div className="flex items-center gap-2 text-xs text-[#94A3B8] font-tactical">
-              <span>ELAPSED: {formatSec(elapsedTotalSec)}</span>
-              <span>•</span>
-              <span className="text-[#FF6B00]">EXERCISE {currentExerciseIndex + 1} / {day.exercises.length}</span>
+      <div className="border-b border-[#1E2530] bg-[#0E1116] px-4 py-3 sticky top-0 z-20 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="w-8 h-8 rounded-lg bg-[#FF6B00] text-[#0D0F12] font-black font-heading flex items-center justify-center text-sm shadow">
+              D{day.dayNumber}
+            </span>
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-white uppercase font-heading tracking-wide">
+                {day.title}
+              </h2>
+              <div className="flex items-center gap-2 text-xs text-[#94A3B8] font-tactical">
+                <span>ELAPSED: {formatSec(elapsedTotalSec)}</span>
+                <span>•</span>
+                <span className="text-[#FF6B00]">EXERCISE {currentExerciseIndex + 1} / {day.exercises.length}</span>
+              </div>
             </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              className="p-2 rounded-lg bg-[#181D26] text-[#CBD5E1] hover:text-white border border-[#252E3C]"
+              title={soundEnabled ? 'Mute audio cues' : 'Enable audio cues'}
+            >
+              {soundEnabled ? <Volume2 className="w-4 h-4 text-[#FF6B00]" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
+            </button>
+            <button
+              onClick={() => setIsPaused(!isPaused)}
+              className="p-2 rounded-lg bg-[#181D26] text-[#CBD5E1] hover:text-white border border-[#252E3C]"
+              title={isPaused ? 'Resume' : 'Pause'}
+            >
+              {isPaused ? <Play className="w-4 h-4 text-emerald-400" /> : <Pause className="w-4 h-4 text-amber-400" />}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg bg-[#181D26] text-[#CBD5E1] hover:text-white border border-[#252E3C]"
+              title="Exit workout"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            className="p-2 rounded-lg bg-[#181D26] text-[#CBD5E1] hover:text-white border border-[#252E3C]"
-            title={soundEnabled ? 'Mute audio cues' : 'Enable audio cues'}
-          >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-[#FF6B00]" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
-          </button>
-          <button
-            onClick={() => setIsPaused(!isPaused)}
-            className="p-2 rounded-lg bg-[#181D26] text-[#CBD5E1] hover:text-white border border-[#252E3C]"
-            title={isPaused ? 'Resume' : 'Pause'}
-          >
-            {isPaused ? <Play className="w-4 h-4 text-emerald-400" /> : <Pause className="w-4 h-4 text-amber-400" />}
-          </button>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg bg-[#181D26] text-[#CBD5E1] hover:text-white border border-[#252E3C]"
-            title="Exit workout"
-          >
-            <X className="w-4 h-4" />
-          </button>
+        {/* Live Routine Completion Progress Bar based on Logged Sets */}
+        <div className="max-w-4xl mx-auto w-full space-y-1">
+          <div className="flex items-center justify-between text-[10px] font-tactical">
+            <span className="text-slate-400 uppercase font-bold">
+              ROUTINE SETS LOGGED: <strong className="text-white">{totalLoggedSets} / {totalRoutineSets}</strong>
+            </span>
+            <span className="font-mono font-black text-[#FF6B00]">
+              {routinePercentage}% COMPLETE
+            </span>
+          </div>
+          <SvgProgressTrack
+            percentage={routinePercentage}
+            isComplete={routinePercentage >= 100}
+            heightClass="h-1.5"
+          />
         </div>
       </div>
 

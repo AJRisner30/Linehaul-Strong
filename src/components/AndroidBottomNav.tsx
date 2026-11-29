@@ -22,7 +22,8 @@ import {
   ChevronRight,
   Download,
   Truck,
-  Lock
+  Lock,
+  Stethoscope
 } from 'lucide-react';
 import { ActiveNavTab } from './BrandHeader';
 import { DriverAccount } from '../types';
@@ -58,7 +59,6 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
   const isAdmin = !!(currentDriver?.email && isAdminUser(currentDriver.email));
 
   const handleSelectTab = (tab: ActiveNavTab) => {
-    // Android haptic feedback pulse
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       try {
         navigator.vibrate(12);
@@ -71,11 +71,11 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
   };
 
   // Determine which primary bottom-nav item is active
-  const isWorkoutActive = ['rest-stop', 'light-db', 'road-warrior', 'flatbed-ready'].includes(activeTab);
-  const isGpsActive = activeTab === 'hub-runner';
-  const isDrillsActive = activeTab === 'dock-drills';
-  const isGalleyActive = activeTab === 'nutrition';
-  const isMoreActive = !isWorkoutActive && !isGpsActive && !isDrillsActive && !isGalleyActive;
+  const isWorkoutActive = ['rest-stop', 'light-db', 'road-warrior', 'flatbed-ready', 'dock-drills', 'custom-plan'].includes(activeTab);
+  const isDotActive = activeTab === 'dot-physical';
+  const isGalleyActive = ['nutrition', 'hos-recovery', 'hydration'].includes(activeTab);
+  const isGpsActive = ['hub-runner', 'logbook'].includes(activeTab);
+  const isMoreActive = !isWorkoutActive && !isDotActive && !isGalleyActive && !isGpsActive;
 
   return (
     <>
@@ -105,27 +105,47 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
             </span>
           </button>
 
-          {/* 2. Dock Drills */}
+          {/* 2. DOT Physical */}
           <button
             type="button"
-            onClick={() => handleSelectTab('dock-drills')}
+            onClick={() => handleSelectTab('dot-physical')}
             className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all ${
-              isDrillsActive 
+              isDotActive 
+                ? 'text-emerald-400' 
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <div className={`p-1 rounded-full transition-all ${
+              isDotActive ? 'bg-emerald-500/15' : 'bg-transparent'
+            }`}>
+              <Stethoscope className="w-5 h-5 stroke-[2.2]" />
+            </div>
+            <span className="text-[10px] font-tactical font-bold uppercase tracking-wider mt-0.5">
+              DOT Exam
+            </span>
+          </button>
+
+          {/* 3. Fuel & Recovery */}
+          <button
+            type="button"
+            onClick={() => handleSelectTab('nutrition')}
+            className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all ${
+              isGalleyActive 
                 ? 'text-[#FF6B00]' 
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <div className={`p-1 rounded-full transition-all ${
-              isDrillsActive ? 'bg-[#FF6B00]/15' : 'bg-transparent'
+              isGalleyActive ? 'bg-[#FF6B00]/15' : 'bg-transparent'
             }`}>
-              <Zap className="w-5 h-5 stroke-[2.2]" />
+              <Utensils className="w-5 h-5 stroke-[2.2]" />
             </div>
             <span className="text-[10px] font-tactical font-bold uppercase tracking-wider mt-0.5">
-              Dock Drills
+              Fuel/Sleep
             </span>
           </button>
 
-          {/* 3. Gym GPS Locator */}
+          {/* 4. Gym GPS & Logs */}
           <button
             type="button"
             onClick={() => handleSelectTab('hub-runner')}
@@ -142,26 +162,6 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
             </div>
             <span className="text-[10px] font-tactical font-bold uppercase tracking-wider mt-0.5">
               Gym GPS
-            </span>
-          </button>
-
-          {/* 4. Cab Galley */}
-          <button
-            type="button"
-            onClick={() => handleSelectTab('nutrition')}
-            className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all ${
-              isGalleyActive 
-                ? 'text-[#FF6B00]' 
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <div className={`p-1 rounded-full transition-all ${
-              isGalleyActive ? 'bg-[#FF6B00]/15' : 'bg-transparent'
-            }`}>
-              <Utensils className="w-5 h-5 stroke-[2.2]" />
-            </div>
-            <span className="text-[10px] font-tactical font-bold uppercase tracking-wider mt-0.5">
-              Galley
             </span>
           </button>
 
@@ -186,7 +186,7 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
               <Grid className="w-5 h-5 stroke-[2.2]" />
             </div>
             <span className="text-[10px] font-tactical font-bold uppercase tracking-wider mt-0.5">
-              Tools
+              Menu
             </span>
             {isAdmin && (
               <span className="absolute top-1 right-3 w-2 h-2 rounded-full bg-amber-400" />
@@ -227,8 +227,8 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
               </button>
             </div>
 
-            {/* Connectivity & Android App Quick Strip */}
-            <div className="grid grid-cols-2 gap-2 text-xs font-tactical">
+            {/* Connectivity Quick Strip */}
+            <div className="text-xs font-tactical">
               <div className="bg-[#121822] border border-[#202C3D] rounded-xl p-2.5 flex items-center gap-2">
                 {isOnline ? (
                   <>
@@ -248,21 +248,6 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
                   </>
                 )}
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDrawerOpen(false);
-                  onOpenAndroidHub();
-                }}
-                className="bg-[#121822] hover:bg-[#1A2433] border border-[#FF6B00]/40 rounded-xl p-2.5 flex items-center gap-2 text-left transition"
-              >
-                <Smartphone className="w-4 h-4 text-[#FF6B00] shrink-0" />
-                <div>
-                  <span className="text-white font-bold block text-[10px] uppercase">Android APK / App</span>
-                  <span className="text-slate-400 text-[10px]">Install & Specs</span>
-                </div>
-              </button>
             </div>
 
             {/* Secondary Destinations Grid */}
