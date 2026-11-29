@@ -1,4 +1,20 @@
-export type ProtocolDayId = 'day-1' | 'day-2' | 'day-3' | 'day-4' | 'db-1' | 'db-2' | 'db-3' | 'rw-1' | 'rw-2' | 'rw-3' | string;
+export type ProtocolDayId = 'day-1' | 'day-2' | 'day-3' | 'day-4' | 'db-1' | 'db-2' | 'db-3' | 'rw-1' | 'rw-2' | 'rw-3' | 'fb-1' | 'fb-2' | 'fb-3' | 'fb-4' | string;
+
+export interface FlatbedWeekConfig {
+  weekNumber: 1 | 2 | 3 | 4 | 5;
+  label: string;
+  otrPhase: string;
+  setsAndVolume: string;
+  tempoAndIntensityRule: string;
+  day4MetconLabel: string;
+  day4MetconRounds: number;
+  day4MetconRestSeconds: number;
+  repBonus: number;
+  setDeltaMainLifts: number;
+  setDeltaAll?: number;
+  rpeTarget: string;
+  tempoNote: string;
+}
 
 export interface Exercise {
   id: string;
@@ -88,7 +104,7 @@ export interface GymWithTruckParking {
 export interface WorkoutLogEntry {
   id: string;
   timestamp: string;
-  type: 'rest-stop-protocol' | 'light-db' | 'road-warrior' | 'dock-door-drill' | 'gym-workout' | 'hub-runner-gps' | 'custom-coaching';
+  type: 'rest-stop-protocol' | 'light-db' | 'road-warrior' | 'flatbed-ready' | 'dock-door-drill' | 'gym-workout' | 'hub-runner-gps' | 'custom-coaching';
   title: string;
   durationMinutes: number;
   caloriesBurned: number;
@@ -166,8 +182,8 @@ export interface DailyShiftCheckIn {
   estimatedShiftHours: number; // e.g., 6 to 14 hours
   workoutTiming: 'before-shift' | 'after-shift' | 'dock-staging';
   energyLevel: 'fresh' | 'moderate' | 'fatigued';
-  equipmentContext: 'rig-rest-stop' | 'in-cab-db' | 'commercial-gym' | 'dock-bay';
-  recommendedTab: 'rest-stop' | 'light-db' | 'road-warrior' | 'dock-drills' | 'hos-recovery';
+  equipmentContext: 'rig-rest-stop' | 'in-cab-db' | 'commercial-gym' | 'dock-bay' | 'flatbed-otr';
+  recommendedTab: 'rest-stop' | 'light-db' | 'road-warrior' | 'flatbed-ready' | 'dock-drills' | 'hos-recovery';
   recommendedProtocolId?: ProtocolDayId;
   recommendedTitle: string;
   recommendedDurationMinutes: number;

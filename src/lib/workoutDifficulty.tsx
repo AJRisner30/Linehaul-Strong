@@ -41,49 +41,113 @@ export function getAdjustedExercise(
   difficulty: ExerciseDifficultyLevel
 ): AdjustedExerciseDetails {
   const baseSets = exercise.sets || 3;
-  const baseRest = exercise.restSeconds || 60;
-  const baseReps = exercise.repsOrDuration || '10-12 reps';
-  
-  // Strictly enforce simple "Slow and controlled" instructions across all exercises
-  const pace = exercise.tempo?.toLowerCase().includes('hold')
+  const baseRest = typeof exercise.restSeconds === 'number' ? exercise.restSeconds : 60;
+  const baseReps = (exercise.repsOrDuration || '10-12 reps').trim();
+  const normalizedBase = baseReps.replace(/[–—]/g, '-');
+
+  // Keep explicit tempo prescriptions (e.g. 3-sec eccentric, 2-sec pause, Continuous, RPE) if present,
+  // otherwise use plain-English "Slow and controlled".
+  const hasSpecificTempo =
+    exercise.tempo &&
+    /eccentric|pause|rpe|continuous|crisp|rest after/i.test(exercise.tempo);
+  const pace = hasSpecificTempo
+    ? exercise.tempo
+    : exercise.tempo?.toLowerCase().includes('hold')
     ? 'Slow and controlled hold'
     : 'Slow and controlled';
 
-  if (difficulty === 'Beginner (Reduced volume)') {
-    const reducedSets = Math.max(1, baseSets - 1);
-    const increasedRest = baseRest + 20;
+  const scaleVolumeString = (mode: 'beginner' | 'advanced'): string => {
+    const lower = normalizedBase.toLowerCase();
 
-    let reducedReps = baseReps;
-    if (baseReps.toLowerCase().includes('second')) {
-      const match = baseReps.match(/(\d+)/);
-      if (match) {
-        const sec = parseInt(match[1], 10);
-        reducedReps = `${Math.max(15, sec - 15)} seconds (gentle hold)`;
-      } else {
-        reducedReps = '20–30 seconds';
+    // Minutes range or single (e.g., "10-15 min")
+    if (/\bmin(s|utes?)?\b/.test(lower)) {
+      const rangeMatch = normalizedBase.match(/(\d+)\s*-\s*(\d+)/);
+      if (rangeMatch) {
+        const lo = parseInt(rangeMatch[1], 10);
+        const hi = parseInt(rangeMatch[2], 10);
+        return mode === 'beginner'
+          ? `${Math.max(5, lo - 3)}–${Math.max(8, hi - 3)} min (steady pace)`
+          : `${lo + 3}–${hi + 5} min (brisk pace)`;
       }
-    } else if (baseReps.includes('-')) {
-      const match = baseReps.match(/(\d+)\s*-\s*(\d+)/);
-      if (match) {
-        const low = parseInt(match[1], 10);
-        const high = parseInt(match[2], 10);
-        reducedReps = `${Math.max(5, low - 2)}–${Math.max(6, high - 2)} reps (bodyweight/light)`;
-      }
-    } else {
-      const match = baseReps.match(/(\d+)/);
-      if (match) {
-        const val = parseInt(match[1], 10);
-        reducedReps = `${Math.max(5, val - 3)} reps (bodyweight/light)`;
+      const numMatch = normalizedBase.match(/(\d+)/);
+      if (numMatch) {
+        const val = parseInt(numMatch[1], 10);
+        return mode === 'beginner'
+          ? `${Math.max(5, val - 3)} min (steady pace)`
+          : `${val + 5} min (brisk pace)`;
       }
     }
+
+    // Seconds (e.g., "45 sec", "30 seconds", "30-45 seconds")
+    if (/\bsec(s|onds?)?\b/.test(lower)) {
+      const rangeMatch = normalizedBase.match(/(\d+)\s*-\s*(\d+)/);
+      if (rangeMatch) {
+        const lo = parseInt(rangeMatch[1], 10);
+        const hi = parseInt(rangeMatch[2], 10);
+        return mode === 'beginner'
+          ? `${Math.max(15, lo - 10)}–${Math.max(20, hi - 10)} sec (controlled hold)`
+          : `${lo + 10}–${hi + 15} sec (extended hold)`;
+      }
+      const numMatch = normalizedBase.match(/(\d+)/);
+      if (numMatch) {
+        const sec = parseInt(numMatch[1], 10);
+        return mode === 'beginner'
+          ? `${Math.max(15, sec - 15)} sec (controlled hold)`
+          : `${sec + 15} sec (extended hold)`;
+      }
+      return mode === 'beginner' ? '20–30 sec' : '45–60 sec (extended hold)';
+    }
+
+    // Distance in yards (e.g., "20 yards")
+    if (/\byards?\b/.test(lower)) {
+      const numMatch = normalizedBase.match(/(\d+)/);
+      if (numMatch) {
+        const val = parseInt(numMatch[1], 10);
+        return mode === 'beginner'
+          ? `${Math.max(10, val - 5)} yards (controlled)`
+          : `${val + 10} yards (strict form)`;
+      }
+    }
+
+    // Unilateral / per-side / total suffix (e.g., "12 / leg", "10 / arm", "12 / side", "20 total")
+    const unitMatch = normalizedBase.match(/(\d+)\s*-\s*(\d+)\s*(\/\s*(?:leg|arm|side)|per\s+(?:leg|arm|side)|total)?/i);
+    if (unitMatch) {
+      const lo = parseInt(unitMatch[1], 10);
+      const hi = parseInt(unitMatch[2], 10);
+      const unit = unitMatch[3] ? ` ${unitMatch[3].trim()}` : ' reps';
+      return mode === 'beginner'
+        ? `${Math.max(5, lo - 2)}–${Math.max(6, hi - 2)}${unit} (lighter load)`
+        : `${lo + 2}–${hi + 3}${unit} (2s squeeze)`;
+    }
+
+    const singleUnitMatch = normalizedBase.match(/(\d+)\s*(\/\s*(?:leg|arm|side)|per\s+(?:leg|arm|side)|total|reps?)?/i);
+    if (singleUnitMatch) {
+      const val = parseInt(singleUnitMatch[1], 10);
+      const rawUnit = singleUnitMatch[2]?.trim();
+      const unit = rawUnit ? ` ${rawUnit}` : ' reps';
+      const delta = rawUnit?.toLowerCase() === 'total' ? 4 : 2;
+      return mode === 'beginner'
+        ? `${Math.max(5, val - delta)}${unit} (lighter load)`
+        : `${val + delta}${unit} (peak control)`;
+    }
+
+    return baseReps;
+  };
+
+  if (difficulty === 'Beginner (Reduced volume)') {
+    const reducedSets = Math.max(1, baseSets - 1);
+    const increasedRest = baseRest === 0 ? 0 : baseRest + 20;
+    const reducedReps = scaleVolumeString('beginner');
+
+    const rawCue = exercise.coachingCue ? exercise.coachingCue.replace('AJ Risner: ', '').replace(/^"|"$/g, '') : '';
 
     return {
       sets: reducedSets,
       repsOrDuration: reducedReps,
       restSeconds: increasedRest,
       tempo: pace,
-      coachingCue: `Slow and controlled. Focus on steady breathing, smooth motion, and good spine posture. Stop early if your muscles get tired.`,
-      intensityNote: 'Reduced volume (-1 set, lighter resistance) with generous recovery rest. Slow and controlled pace.',
+      coachingCue: `Beginner Calibration: ${rawCue ? `${rawCue} ` : ''}Use lighter band tension or elevated incline, keep steady breathing, and stop 2–3 reps shy of fatigue.`,
+      intensityNote: 'Beginner Ability Level: Reduced volume (-1 set, lighter resistance/incline) with extra recovery rest.',
       levelBadge: {
         label: 'Beginner',
         sublabel: 'Reduced vol',
@@ -93,40 +157,19 @@ export function getAdjustedExercise(
   }
 
   if (difficulty === 'Advanced (Added intensity)') {
-    const addedSets = baseSets + 1;
-    const reducedRest = Math.max(30, baseRest - 15);
+    const addedSets = baseSets === 1 && /\bmin\b/i.test(normalizedBase) ? 1 : baseSets + 1;
+    const reducedRest = baseRest === 0 ? 0 : Math.max(30, baseRest - 15);
+    const increasedReps = scaleVolumeString('advanced');
 
-    let increasedReps = baseReps;
-    if (baseReps.toLowerCase().includes('second')) {
-      const match = baseReps.match(/(\d+)/);
-      if (match) {
-        const sec = parseInt(match[1], 10);
-        increasedReps = `${sec + 15} seconds (extended hold)`;
-      } else {
-        increasedReps = '45–60 seconds (extended hold)';
-      }
-    } else if (baseReps.includes('-')) {
-      const match = baseReps.match(/(\d+)\s*-\s*(\d+)/);
-      if (match) {
-        const low = parseInt(match[1], 10);
-        const high = parseInt(match[2], 10);
-        increasedReps = `${low + 2}–${high + 3} reps (2s hold at top)`;
-      }
-    } else {
-      const match = baseReps.match(/(\d+)/);
-      if (match) {
-        const val = parseInt(match[1], 10);
-        increasedReps = `${val + 3} reps (2s hold at top)`;
-      }
-    }
+    const rawCue = exercise.coachingCue ? exercise.coachingCue.replace('AJ Risner: ', '').replace(/^"|"$/g, '') : '';
 
     return {
       sets: addedSets,
       repsOrDuration: increasedReps,
       restSeconds: reducedRest,
       tempo: pace,
-      coachingCue: `Slow and controlled. Squeeze your muscles firmly at the top for 2 seconds, then lower down slowly with complete control.`,
-      intensityNote: 'Added intensity (+1 set, 2-sec hold at top) with strict rest discipline. Slow and controlled pace.',
+      coachingCue: `Advanced Calibration: ${rawCue ? `${rawCue} ` : ''}Increase heavy band tension or load, hold a crisp 2-second peak squeeze, and honor strict rest clocks.`,
+      intensityNote: 'Advanced Ability Level: Added intensity (+1 set, higher tension/reps, shorter rest discipline).',
       levelBadge: {
         label: 'Advanced',
         sublabel: '+Intensity',
@@ -137,9 +180,7 @@ export function getAdjustedExercise(
 
   // Intermediate (As listed)
   const rawCue = exercise.coachingCue ? exercise.coachingCue.replace('AJ Risner: ', '').replace(/^"|"$/g, '') : '';
-  const intermediateCue = rawCue.toLowerCase().includes('slow')
-    ? rawCue
-    : `Slow and controlled. ${rawCue || 'Move with smooth posture and continuous control.'}`;
+  const intermediateCue = rawCue || 'Slow and controlled. Move with smooth posture and continuous control.';
 
   return {
     sets: baseSets,
@@ -147,7 +188,7 @@ export function getAdjustedExercise(
     restSeconds: baseRest,
     tempo: pace,
     coachingCue: intermediateCue,
-    intensityNote: 'Standard volume as listed by Coach AJ Risner. Slow and controlled pace.',
+    intensityNote: 'Intermediate Ability Level: Standard volume and prescription as listed by Coach AJ Risner.',
     levelBadge: {
       label: 'Intermediate',
       sublabel: 'As listed',

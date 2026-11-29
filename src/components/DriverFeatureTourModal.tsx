@@ -44,7 +44,7 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
   {
     id: 'welcome-command',
-    stepLabel: 'STEP 1 OF 7 • TACTICAL OVERVIEW',
+    stepLabel: 'STEP 1 OF 8 • TACTICAL OVERVIEW',
     title: 'Welcome to Linehaul Strong Command',
     subtitle: 'Built by Coach AJ Risner (ISSA Elite Trainer) for Heavy Haul & OTR Operators',
     icon: Truck,
@@ -61,7 +61,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'rest-stop-light-db',
-    stepLabel: 'STEP 2 OF 7 • RIG & IN-CAB TRAINING',
+    stepLabel: 'STEP 2 OF 8 • RIG & IN-CAB TRAINING',
     title: 'Rest Stop 4-Day Split & In-Cab Dumbbells',
     subtitle: 'Turn your rig tires, grab rails, cab steps, and sleeper bunk into a gym',
     icon: Activity,
@@ -77,8 +77,25 @@ const TOUR_STEPS: TourStep[] = [
     ctaPreviewLabel: 'Preview In-Cab DB Split'
   },
   {
+    id: 'flatbed-ready-otr',
+    stepLabel: 'STEP 3 OF 8 • FLATBED CONDITIONING (PRO & TRIAL)',
+    title: 'Flatbed Ready: 5-Week OTR Hitch Program',
+    subtitle: 'Road & Yard Strength, Mobility, and Securement Conditioning for Flatbed Drivers',
+    icon: Truck,
+    accentColor: 'from-[#FF6B00] to-amber-400',
+    description:
+      'Engineered for 4-to-5-week OTR dispatch cycles and flatbed orientation prep—building capacity for 80–120 lb tarps, stubborn winch bars, 4-inch straps, and 5-foot deck climbs using bodyweight, a heavy band, and a step.',
+    keyBullets: [
+      'Interactive 5-Week OTR Progression Roadmap: Break-In → Volume Build → Time Under Tension → Peak Yard Capacity → Home-Time Deload.',
+      '4-Day Split: Tarp Haul & Deck Climb, Winch Bar & Strap Throw, Load Securement & Anti-Rotation, and Day 4 Tarp Conditioning Metcon.',
+      'Full Beginner / Intermediate / Advanced ability calibration + Daily 5-Minute Pre/Post-Trip Reset (Pro $30 & 14-Day Free Trial).'
+    ],
+    targetTab: 'flatbed-ready',
+    ctaPreviewLabel: 'Preview Flatbed Ready 5-Wk'
+  },
+  {
     id: 'road-warrior-gym-gps',
-    stepLabel: 'STEP 3 OF 7 • COMMERCIAL GYM & 53\' PARKING GPS',
+    stepLabel: 'STEP 4 OF 8 • COMMERCIAL GYM & 53\' PARKING GPS',
     title: 'Road Warrior 3-Day Gym Split & 53\' Semi Parking GPS',
     subtitle: 'Full commercial iron protocols paired with verified 53-foot tractor-trailer staging',
     icon: MapPin,
@@ -95,7 +112,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'dock-door-drills',
-    stepLabel: 'STEP 4 OF 7 • LIVE LOADING MICRO-WORKOUTS',
+    stepLabel: 'STEP 5 OF 8 • LIVE LOADING MICRO-WORKOUTS',
     title: 'Dock Door 5–10 Min Micro-Drills',
     subtitle: 'Turn wasted shipper/receiver detention time into rapid metabolic conditioning',
     icon: Zap,
@@ -112,7 +129,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'cab-galley-nutrition',
-    stepLabel: 'STEP 5 OF 7 • 12V GALLEY & FUEL STOP GRADES',
+    stepLabel: 'STEP 6 OF 8 • 12V GALLEY & FUEL STOP GRADES',
     title: 'Cab-Galley 12V Recipes & Truck Stop Health Grades',
     subtitle: 'High-protein meals cooked in your bunk + A-to-F scorecards for Pilot, Love’s & TA',
     icon: Utensils,
@@ -129,7 +146,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'hos-recovery-hydration',
-    stepLabel: 'STEP 6 OF 7 • HOS SLEEP & HYDRATION TIMING',
+    stepLabel: 'STEP 7 OF 8 • HOS SLEEP & HYDRATION TIMING',
     title: 'HOS Sleep Architecture & Hydration Stop Calculator',
     subtitle: 'Counteract seat vibration and sync fluid intake with scheduled fuel stops',
     icon: Bed,
@@ -146,7 +163,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'custom-coach-plan',
-    stepLabel: 'STEP 7 OF 7 • 1-ON-1 COACH AJ CUSTOM PLAN',
+    stepLabel: 'STEP 8 OF 8 • 1-ON-1 COACH AJ CUSTOM PLAN',
     title: '1-on-1 Custom Rig Programming & Logbook',
     subtitle: 'Personal biomechanics review and custom workout directives from Coach AJ Risner',
     icon: Award,

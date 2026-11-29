@@ -22,7 +22,8 @@ import {
   ChevronRight,
   Smartphone,
   Clock,
-  Megaphone
+  Megaphone,
+  Truck
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { usePWAInstall } from './usePWAInstall';
@@ -34,6 +35,7 @@ export type ActiveNavTab =
   | 'rest-stop' 
   | 'light-db' 
   | 'road-warrior'
+  | 'flatbed-ready'
   | 'dock-drills' 
   | 'custom-plan'
   | 'admin-center'
@@ -80,6 +82,7 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
   const isRestStopLocked = !isAdmin && !isFeatureUnlocked(userTier, 'rest-stop');
   const isLightDbLocked = !isAdmin && !isFeatureUnlocked(userTier, 'light-db');
   const isRoadWarriorLocked = !isAdmin && !isFeatureUnlocked(userTier, 'road-warrior');
+  const isFlatbedReadyLocked = !isAdmin && !isFeatureUnlocked(userTier, 'flatbed-ready');
   const isDockDrillsLocked = !isAdmin && !isFeatureUnlocked(userTier, 'dock-drills');
   const isCustomPlanLocked = !isAdmin && !isFeatureUnlocked(userTier, 'custom-plan');
   const isHubRunnerLocked = !isAdmin && !isFeatureUnlocked(userTier, 'hub-runner');
@@ -616,6 +619,29 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
             ) : (
               <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-tactical font-black">
                 3-DAY GYM
+              </span>
+            )}
+          </button>
+
+          <button
+            data-tab="flatbed-ready"
+            onClick={() => onTabChange('flatbed-ready')}
+            className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold uppercase tracking-wider whitespace-nowrap transition-all border-b-2 shrink-0 ${
+              activeTab === 'flatbed-ready'
+                ? 'border-[#FF6B00] text-[#FF6B00] bg-[#FF6B00]/10'
+                : 'border-transparent text-[#94A3B8] hover:text-white hover:border-slate-600'
+            }`}
+          >
+            <Truck className="w-4 h-4 text-[#FF6B00]" />
+            <span>Flatbed Ready OTR</span>
+            {isFlatbedReadyLocked ? (
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-400 border border-amber-600/60 font-tactical font-black flex items-center gap-1">
+                <Lock className="w-2.5 h-2.5" />
+                <span>{userTier === 'none' ? 'LOCKED' : 'PRO'}</span>
+              </span>
+            ) : (
+              <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-tactical font-black">
+                5-WK OTR
               </span>
             )}
           </button>

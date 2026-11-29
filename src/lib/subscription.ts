@@ -22,10 +22,11 @@ export const SUBSCRIPTION_PACKAGES: SubscriptionPackage[] = [
     billingPeriod: '14 Days Free',
     badge: '14 DAYS FREE • ALL ACCESS',
     tagline: 'Experience the full tactical training system with full test-drive of road & gym protocols',
-    description: 'Get immediate 14-day free access to test drive the Road Warrior 3-Day Gym Split, Gyms & 53\' Truck Parking GPS, Rest Stop Split, Light DB In-Cab, Dock Drills, and Cab-Galley nutrition.',
+    description: 'Get immediate 14-day free access to test drive the Flatbed Ready 5-Week OTR Hitch Program, Road Warrior 3-Day Gym Split, Gyms & 53\' Truck Parking GPS, Rest Stop Split, Light DB In-Cab, Dock Drills, and Cab-Galley nutrition.',
     highlighted: false,
     ctaText: 'Start 14-Day Free Trial',
     features: [
+      { name: 'Flatbed Ready: 5-Week OTR Hitch Program', included: true, note: '14-Day Flatbed Test Drive' },
       { name: 'Road Warrior 3-Day Gym Split', included: true, note: '14-Day Gym Test Drive' },
       { name: 'Gyms & Truck Parking GPS (53\' lots)', included: true, note: '53\' Staging GPS Included' },
       { name: 'Rest Stop 4-Day Split Protocol', included: true, note: 'Tire & Grab Rail anchors' },
@@ -56,9 +57,10 @@ export const SUBSCRIPTION_PACKAGES: SubscriptionPackage[] = [
       { name: 'HOS Sleep Recovery & Vibration Tracking', included: true },
       { name: 'Hydration Stop Timing Calculator', included: true },
       { name: 'Workout Logbook & History Tracking', included: true },
-      { name: 'Road Warrior 3-Day Gym Split', included: false, note: 'Requires Pro' },
-      { name: 'Gyms & Truck Parking GPS (53\' staging)', included: false, note: 'Requires Pro' },
-      { name: '1-on-1 Coach AJ Custom Rig Plan', included: false, note: 'Requires Pro' },
+      { name: 'Flatbed Ready: 5-Week OTR Hitch Program', included: false, note: 'Requires Pro ($30)' },
+      { name: 'Road Warrior 3-Day Gym Split', included: false, note: 'Requires Pro ($30)' },
+      { name: 'Gyms & Truck Parking GPS (53\' staging)', included: false, note: 'Requires Pro ($30)' },
+      { name: '1-on-1 Coach AJ Custom Rig Plan', included: false, note: 'Requires Pro ($30)' },
     ]
   },
   {
@@ -68,11 +70,12 @@ export const SUBSCRIPTION_PACKAGES: SubscriptionPackage[] = [
     billingPeriod: 'per month',
     badge: 'MOST POPULAR • ALL UNLOCKED',
     tagline: 'Complete, unrestricted access to the entire Linehaul Strong platform',
-    description: 'The ultimate fitness command center for long-haul truckers. Combines in-cab routines, commercial gym splits with semi parking, and custom 1-on-1 coaching.',
+    description: 'The ultimate fitness command center for long-haul and flatbed truckers. Combines the Flatbed Ready 5-Week OTR Hitch Program, commercial gym splits with semi parking, in-cab routines, and custom 1-on-1 coaching.',
     highlighted: true,
     ctaText: 'Unlock Everything ($30/mo)',
     features: [
       { name: 'Everything in the $15 Starter Tier', included: true },
+      { name: 'Flatbed Ready: 5-Week OTR Hitch Program', included: true, note: '5-week tarp, winch & deck conditioning' },
       { name: 'Road Warrior 3-Day Commercial Gym Split', included: true, note: 'Full gym push/pull/legs' },
       { name: 'Gyms with 53\' Truck Parking GPS Map', included: true, note: 'Verified Planet Fitness & corridor lots' },
       { name: '1-on-1 Coach AJ Custom Rig Plan', included: true, note: 'Tailored to your equipment & schedule' },
@@ -96,7 +99,7 @@ export const SUBSCRIPTION_PACKAGES: SubscriptionPackage[] = [
     ctaText: 'Contact Us for Fleet Pricing',
     features: [
       { name: 'Bulk Driver Accounts at Steep Discount', included: true, note: 'Tiered pricing based on truck count' },
-      { name: 'All Features Unlocked for Every Driver', included: true, note: 'Complete access to all 4 workout splits' },
+      { name: 'All Features Unlocked for Every Driver', included: true, note: 'Complete access to all 5 splits incl. Flatbed Ready' },
       { name: 'Fleet Wellness & DOT Medical Pass Tracking', included: true, note: 'Keep drivers healthy & on the road' },
       { name: 'Turnkey Terminal Onboarding & Driver Seminars', included: true, note: 'Led by Coach AJ Risner' },
       { name: 'Dedicated Fleet Account Manager', included: true },
@@ -232,7 +235,7 @@ export function getTrialTimeRemaining(expiresDateStr?: string): {
  */
 export function isFeatureUnlocked(
   tier: MembershipTier,
-  feature: 'road-warrior' | 'custom-plan' | 'coach-direct' | 'hub-runner' | 'telemetry-export' | 'rest-stop' | 'light-db' | 'dock-drills' | 'nutrition' | 'hos-recovery' | 'hydration'
+  feature: 'road-warrior' | 'flatbed-ready' | 'custom-plan' | 'coach-direct' | 'hub-runner' | 'telemetry-export' | 'rest-stop' | 'light-db' | 'dock-drills' | 'nutrition' | 'hos-recovery' | 'hydration'
 ): boolean {
   // Pro ($30) and Fleet tiers unlock 100% of the platform
   if (tier === 'pro' || tier === 'fleet' || tier === 'fleet_pending') {
@@ -240,6 +243,7 @@ export function isFeatureUnlocked(
   }
 
   // 14-Day Free Trial unlocks the full tactical test-drive:
+  // - Flatbed Ready: 5-Week OTR Hitch Program
   // - Road Warrior 3-Day Gym Split (Push/Pull/Legs)
   // - Gyms & 53' Semi Parking GPS locator
   // - Rest Stop Split, Light DB In-Cab, Dock Drills, Nutrition, Sleep, Hydration, Logbook
@@ -248,14 +252,15 @@ export function isFeatureUnlocked(
     if (feature === 'custom-plan' || feature === 'coach-direct') {
       return false; // Pro ($30) exclusive personal coaching assignment
     }
-    return true; // Full test-drive of road, gym, and in-cab protocols unlocked
+    return true; // Full test-drive of road, flatbed, gym, and in-cab protocols unlocked
   }
 
   // Driver Starter ($15) unlocks core in-cab / rest-stop routines,
-  // but strictly locks commercial gym splits, 53' semi parking gym GPS locator,
-  // and 1-on-1 coach AJ custom plan assignment (these require Road Warrior Pro).
+  // but strictly locks Flatbed Ready 5-Week OTR Hitch Program, Road Warrior commercial gym splits,
+  // 53' semi parking gym GPS locator, and 1-on-1 coach AJ custom plan assignment (all require $30 Road Warrior Pro).
   if (tier === 'starter') {
     if (
+      feature === 'flatbed-ready' ||
       feature === 'road-warrior' || 
       feature === 'hub-runner' || 
       feature === 'custom-plan' || 

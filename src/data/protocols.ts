@@ -1,4 +1,4 @@
-import { TrainingDay } from '../types';
+import { TrainingDay, FlatbedWeekConfig } from '../types';
 
 export const REST_STOP_PROTOCOLS: TrainingDay[] = [
   {
@@ -1141,3 +1141,710 @@ export const FOUNDER_PROFILE = {
     }
   ]
 };
+
+// ============================================================================
+// FLATBED READY: 5-WEEK OTR HITCH PROGRAM ($30 PRO & 14-DAY FREE TRIAL)
+// ============================================================================
+export const FLATBED_READY_PDF_URL =
+  '/assets/aistudio/Flatbed_Ready__5-Week_OTR_Hitch_Program_e3f910a8.pdf';
+
+export const FLATBED_READY_WEEKS: FlatbedWeekConfig[] = [
+  {
+    weekNumber: 1,
+    label: 'Week 1',
+    otrPhase: 'Break-In & Mobility',
+    setsAndVolume: 'Base sets (3–4 sets)',
+    tempoAndIntensityRule:
+      'Smooth control; leave 3 reps in reserve (RPE 7). Focus on post-drive hip and shoulder decompression.',
+    day4MetconLabel: '3 rounds · 90s rest',
+    day4MetconRounds: 3,
+    day4MetconRestSeconds: 90,
+    repBonus: 0,
+    setDeltaMainLifts: 0,
+    rpeTarget: 'RPE 7 (3 RIR)',
+    tempoNote: 'Smooth control (RPE 7)'
+  },
+  {
+    weekNumber: 2,
+    label: 'Week 2',
+    otrPhase: 'Volume Build',
+    setsAndVolume: 'Add +2 reps per set',
+    tempoAndIntensityRule:
+      'Maintain strict form. Add a 2-second pause at the bottom of lunges and rows.',
+    day4MetconLabel: '4 rounds · 90s rest',
+    day4MetconRounds: 4,
+    day4MetconRestSeconds: 90,
+    repBonus: 2,
+    setDeltaMainLifts: 0,
+    rpeTarget: 'RPE 7.5–8',
+    tempoNote: 'Strict form · 2-sec pause on lunges & rows'
+  },
+  {
+    weekNumber: 3,
+    label: 'Week 3',
+    otrPhase: 'Time Under Tension',
+    setsAndVolume: 'Keep Week 2 reps',
+    tempoAndIntensityRule:
+      'Use a 3-second lowering (eccentric) phase on all step-ups, push-ups, RDLs, and presses.',
+    day4MetconLabel: '4 rounds · 60s rest',
+    day4MetconRounds: 4,
+    day4MetconRestSeconds: 60,
+    repBonus: 2,
+    setDeltaMainLifts: 0,
+    rpeTarget: 'RPE 8',
+    tempoNote: '3-sec eccentric lowering on step-ups, push-ups, RDLs & presses'
+  },
+  {
+    weekNumber: 4,
+    label: 'Week 4',
+    otrPhase: 'Peak Yard Capacity',
+    setsAndVolume: 'Add +1 set to main lifts',
+    tempoAndIntensityRule:
+      'Increase band tension or load (RPE 8.5–9). Simulates heavy lumber/steel tarp days back-to-back.',
+    day4MetconLabel: '5 rounds · 60s rest',
+    day4MetconRounds: 5,
+    day4MetconRestSeconds: 60,
+    repBonus: 2,
+    setDeltaMainLifts: 1,
+    rpeTarget: 'RPE 8.5–9',
+    tempoNote: 'Increased band tension/load (RPE 8.5–9)'
+  },
+  {
+    weekNumber: 5,
+    label: 'Week 5',
+    otrPhase: 'Home-Time Deload',
+    setsAndVolume: 'Cut 1 set (2–3 sets)',
+    tempoAndIntensityRule:
+      'Fast, crisp reps (RPE 6). Flush out fatigue so you arrive home or at orientation fresh and pain-free.',
+    day4MetconLabel: '3 rounds · 90s rest (easy pace)',
+    day4MetconRounds: 3,
+    day4MetconRestSeconds: 90,
+    repBonus: 0,
+    setDeltaMainLifts: -1,
+    setDeltaAll: -1,
+    rpeTarget: 'RPE 6 (Deload)',
+    tempoNote: 'Fast, crisp reps (RPE 6 · fatigue flush)'
+  }
+];
+
+export const FLATBED_READY_RULES = {
+  missedDaysRule: {
+    title: 'Missed Days & Live Unloads',
+    detail:
+      'If a tight dispatch window forces you to skip a workout, simply pick up on the next session in sequence—stretch a training week into 8 or 9 days rather than doubling up workouts.'
+  },
+  dailyReset: {
+    title: 'Daily 5-Minute Reset (Every Driving Day)',
+    summary:
+      'At fuel islands or before climbing into the bunk, perform 30 seconds per side of Half-Kneeling Hip Flexor Stretches, Cab-Step Hamstring Stretches (heel on bottom step), and Trailer-Edge Chest Openers, followed by 5 slow thoracic spine twists each way.',
+    steps: [
+      {
+        name: 'Half-Kneeling Hip Flexor Stretch',
+        prescription: '30 sec / side',
+        detail: 'Drop one knee on a mat or step pad, tuck pelvis, and open shortened driving hip flexors.'
+      },
+      {
+        name: 'Cab-Step Hamstring Stretch',
+        prescription: '30 sec / side',
+        detail: 'Place heel on the bottom cab step, keep spine flat, and hinge slightly forward.'
+      },
+      {
+        name: 'Trailer-Edge Chest Openers',
+        prescription: '30 sec / side',
+        detail: 'Anchor forearm along trailer edge or grab rail and gently rotate torso away to open tight pecs.'
+      },
+      {
+        name: 'Slow Thoracic Spine Twists',
+        prescription: '5 slow twists / side',
+        detail: 'Controlled mid-back rotations each way to unlock steering-wheel stiffness before bunk rest.'
+      }
+    ]
+  }
+};
+
+export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
+  {
+    id: 'fb-1',
+    dayNumber: 1,
+    title: 'Tarp Haul & Deck Climb',
+    subtitle: 'Lower Body & Hinge Power • Flatbed Ready 5-Week OTR Hitch',
+    description:
+      'Builds leg drive and posterior chain strength to deadlift heavy tarps off the dunnage rack and step onto high decks safely.',
+    targetFocus: 'Leg Drive, Glutes, Hamstrings, Hip Flexors & Grip Endurance',
+    durationMinutes: 30,
+    equipmentRequired: ['High Cab Step / Sturdy Bench', 'Heavy Resistance Band', 'Sleeper Berth / Mat', 'Heavy Buckets / Kettlebell / Band'],
+    recommendedTime: 'Day 1 of 4-Day Flexible Split (25–35 Minutes)',
+    exercises: [
+      {
+        id: 'fb1-ex1',
+        name: 'Alternating Step-Ups',
+        targetArea: 'Quads, Glutes & 5-Foot Deck Climbing Drive',
+        equipment: 'Cab Step',
+        rigAnchor: 'High cab step, sturdy bench, or low wall',
+        sets: 4,
+        repsOrDuration: '12 / leg',
+        tempo: 'Smooth control (RPE 7)',
+        restSeconds: 60,
+        coachingCue:
+          'Use a high cab step, sturdy bench, or low wall. Drive through the heel; avoid pushing off the back foot.',
+        posturalBenefit:
+          'Builds single-leg climbing power for mounting 5-foot flatbed decks safely without knee collapse.',
+        hazardNote: 'Ensure cab step or bench surface is dry and oil-free before loading heel drive.',
+        stepGuide: [
+          'Face a high cab step, sturdy bench, or low wall with feet hip-width apart.',
+          'Plant full lead foot firmly on the step and drive straight up through your heel.',
+          'Avoid pushing off the trailing foot; stand tall at the top with glutes locked.',
+          'Lower under control and alternate legs for 12 reps per leg.'
+        ]
+      },
+      {
+        id: 'fb1-ex2',
+        name: 'Banded / Single-Leg RDL',
+        targetArea: 'Posterior Chain, Hamstrings & Lumbar Spine Protection',
+        equipment: 'Resistance Band',
+        rigAnchor: 'Heavy band underfoot (or kettlebell in hand)',
+        sets: 4,
+        repsOrDuration: '12 / leg',
+        tempo: 'Smooth control (RPE 7)',
+        restSeconds: 60,
+        coachingCue:
+          'Stand on the heavy band (or hold a kettlebell). Hinge at the hips with a flat back to protect your lumbar spine.',
+        posturalBenefit:
+          'Builds hip-hinge mechanics to deadlift 80–120 lb lumber and steel tarps off the dunnage rack without straining the lower back.',
+        stepGuide: [
+          'Stand on the heavy band with your working foot (or hold a kettlebell), gripping ends tightly.',
+          'Keep a soft knee bend, brace core, and hinge hips straight backward with a flat spine.',
+          'Lower torso until you feel a loaded stretch through the working hamstring.',
+          'Drive hips forward and squeeze glutes to stand tall; complete 12 reps per leg.'
+        ]
+      },
+      {
+        id: 'fb1-ex3',
+        name: 'Reverse Lunges',
+        targetArea: 'Quads, Glutes & Shortened Driving Hip Flexors',
+        equipment: 'Bodyweight',
+        rigAnchor: 'Flat asphalt / truck-stop lane beside trailer',
+        sets: 3,
+        repsOrDuration: '10 / leg',
+        tempo: 'Smooth control (RPE 7)',
+        restSeconds: 60,
+        coachingCue:
+          'Step backward to spare the knees and open up hip flexors shortened by driving.',
+        posturalBenefit:
+          'Spares knee tendons while actively lengthening tight hip flexors from long hours in the driver seat.',
+        stepGuide: [
+          'Stand tall beside your rig with chest lifted and core braced.',
+          'Step smoothly backward into a lunge until your back knee hovers gently above the ground.',
+          'Keep front shin vertical and drive up through the front heel.',
+          'Alternate or complete 10 reps per leg with strict upright posture.'
+        ]
+      },
+      {
+        id: 'fb1-ex4',
+        name: 'Glute Bridges (2-sec hold)',
+        targetArea: 'Glutes & Lumbar Stabilization',
+        equipment: 'Sleeper Berth',
+        rigAnchor: 'Sleeper berth mattress or floor mat',
+        sets: 3,
+        repsOrDuration: '15 reps',
+        tempo: 'Smooth control · 2-sec top hold',
+        restSeconds: 45,
+        coachingCue:
+          'Perform in the sleeper berth or on a mat to reactivate glutes shut off by sitting.',
+        posturalBenefit:
+          'Wakes up dormant glutes shut off by 11-hour driving shifts so your hips—not your lower back—power heavy tarp pulls.',
+        stepGuide: [
+          'Lie flat on your back in the sleeper berth or on a mat with knees bent and heels tucked near glutes.',
+          'Drive through your heels to lift hips until shoulders, hips, and knees align.',
+          'Squeeze glutes hard for a full 2-second hold at the top without overarching your low back.',
+          'Lower slowly and repeat for 15 controlled reps.'
+        ]
+      },
+      {
+        id: 'fb1-ex5',
+        name: "Farmer's Carry / Band Hold",
+        targetArea: 'Grip Endurance, Forearms, Traps & Core Bracing',
+        equipment: 'Resistance Band',
+        rigAnchor: 'Tractor/trailer perimeter lane (heavy buckets, kettlebells, or high-tension bands)',
+        sets: 3,
+        repsOrDuration: '45 sec',
+        tempo: 'Brisk steady carry / isometric hold',
+        restSeconds: 60,
+        coachingCue:
+          'Walk briskly around the tractor/trailer carrying heavy buckets, kettlebells, or high-tension bands for grip endurance.',
+        posturalBenefit:
+          'Directly builds loaded carry stamina and iron grip for hauling heavy chains, binders, and rolled tarps around the deck.',
+        hazardNote: 'Stay alert for yard traffic and backing rigs when walking the tractor/trailer perimeter.',
+        stepGuide: [
+          'Grip heavy buckets, kettlebells, or stand inside high-tension bands pulled tight at your sides.',
+          'Pack shoulders down and back, brace abs tight, and keep chest proud.',
+          'Walk briskly around the tractor/trailer (or hold max isometric band tension) for 45 seconds.',
+          'Set load down with a flat back and rest 60 seconds between sets.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'fb-2',
+    dayNumber: 2,
+    title: 'Winch Bar & Strap Throw',
+    subtitle: 'Upper Push, Pull & Grip • Flatbed Ready 5-Week OTR Hitch',
+    description:
+      'Builds unilateral pressing, pulling, and grip strength for cranking stubborn winches, throwing straps over 13\'6" loads, and unrolling tarps.',
+    targetFocus: 'Unilateral Push/Pull, Rotator Cuff Armor, Upper Back & Crush Grip',
+    durationMinutes: 30,
+    equipmentRequired: ['Bumper / Cab Step', 'Heavy Resistance Band', 'Mirror Bracket / Grab Handle', 'Sturdy Bar or Rolled-Up Towel'],
+    recommendedTime: 'Day 2 of 4-Day Flexible Split (25–35 Minutes)',
+    exercises: [
+      {
+        id: 'fb2-ex1',
+        name: 'Incline or Floor Push-Ups',
+        targetArea: 'Chest, Anterior Shoulders, Triceps & Rotator Cuff',
+        equipment: 'Bodyweight',
+        rigAnchor: 'Ground or solid truck bumper / cab step',
+        sets: 4,
+        repsOrDuration: '10–15 reps',
+        tempo: 'Smooth control (RPE 7)',
+        restSeconds: 60,
+        coachingCue:
+          'Hands on ground or a solid bumper/step. Keep elbows tucked at 45 degrees to protect the rotator cuff.',
+        posturalBenefit:
+          'Builds pressing power for pushing tarps and shoving cargo into place while safeguarding shoulder joints.',
+        stepGuide: [
+          'Place hands firmly on the ground or a solid bumper/step slightly wider than shoulder width.',
+          'Lock body into a rigid plank from heels to head with glutes squeezed.',
+          'Lower chest under control while keeping elbows tucked at a 45-degree angle.',
+          'Press smoothly to full lockout for 10–15 reps.'
+        ]
+      },
+      {
+        id: 'fb2-ex2',
+        name: 'Bent-Over Single-Arm Rows',
+        targetArea: 'Lats, Rhomboids, Grip & Unilateral Pulling',
+        equipment: 'Resistance Band',
+        rigAnchor: 'Band under lead foot (or dumbbell), free hand braced on knee or cab step',
+        sets: 4,
+        repsOrDuration: '12 / arm',
+        tempo: 'Smooth control (RPE 7)',
+        restSeconds: 60,
+        coachingCue:
+          'Brace one hand on your knee or step; pull elbow toward hip to mimic pulling slack out of chains and binders.',
+        posturalBenefit:
+          'Directly trains the unilateral pulling mechanics used to yank slack out of chains, straps, and stubborn winch bars.',
+        stepGuide: [
+          'Anchor heavy band under front foot (or hold dumbbell) and hinge forward with a flat back.',
+          'Brace your non-working hand firmly on your knee or cab step for stability.',
+          'Drive working elbow smoothly toward your hip, squeezing your shoulder blade tight.',
+          'Lower with control and complete 12 reps per arm.'
+        ]
+      },
+      {
+        id: 'fb2-ex3',
+        name: 'Single-Arm Overhead Press',
+        targetArea: 'Deltoids, Overhead Stability & Core Anti-Tilt',
+        equipment: 'Resistance Band',
+        rigAnchor: 'Stand on heavy band (or press a dumbbell)',
+        sets: 3,
+        repsOrDuration: '10 / arm',
+        tempo: 'Smooth control (RPE 7)',
+        restSeconds: 60,
+        coachingCue:
+          'Stand on the band or press a dumbbell. Mimics hoisting tarp rolls and corner protectors overhead.',
+        posturalBenefit:
+          'Builds overhead press strength and shoulder control for hoisting 4-inch straps, edge protectors, and rolled tarps over 13\'6" loads.',
+        stepGuide: [
+          'Step on the heavy band with same-side foot (or hold dumbbell at shoulder height).',
+          'Brace ribs down and squeeze glutes so your lower back does not arch.',
+          'Press straight overhead to full arm lockout without shrugging your shoulder.',
+          'Lower smoothly back to shoulder height; perform 10 reps per arm.'
+        ]
+      },
+      {
+        id: 'fb2-ex4',
+        name: 'Banded Face Pulls',
+        targetArea: 'Rear Delts, Mid-Traps & Rotator Cuff Posture',
+        equipment: 'Resistance Band',
+        rigAnchor: 'Mirror bracket or cab grab handle at face height',
+        sets: 3,
+        repsOrDuration: '15 reps',
+        tempo: 'Smooth control (RPE 7)',
+        restSeconds: 45,
+        coachingCue:
+          'Loop band around a mirror bracket or grab handle at face height. Pull apart to reverse steering-wheel posture.',
+        posturalBenefit:
+          'Pulls rounded steering-wheel shoulders back into alignment and strengthens external rotators before strap-throwing sessions.',
+        hazardNote: 'Loop only around solid metal mirror brackets or cab grab handles—never plastic cowling or air lines.',
+        stepGuide: [
+          'Loop resistance band around a solid mirror bracket or grab handle at face height.',
+          'Step back until band is taut, gripping band with thumbs pointing back toward you.',
+          'Pull band directly toward your forehead while spreading elbows wide and pulling hands apart.',
+          'Pause briefly with shoulder blades pinched, then return smoothly for 15 reps.'
+        ]
+      },
+      {
+        id: 'fb2-ex5',
+        name: 'Dead Hang or Towel Wring',
+        targetArea: 'Crush Grip, Forearms, Wrists & Spine Decompression',
+        equipment: 'Rig / Grab Rail',
+        rigAnchor: 'Sturdy overhead bar/rail or heavy rolled-up towel',
+        sets: 3,
+        repsOrDuration: '30 sec',
+        tempo: 'Isometric crush grip hold / aggressive wring',
+        restSeconds: 45,
+        coachingCue:
+          'Hang from a sturdy bar or twist a rolled-up towel aggressively to build crush grip strength for winch bars.',
+        posturalBenefit:
+          'Forges hand and forearm crush grip needed to torque winch bars safely without slipping while decompressing the shoulders.',
+        stepGuide: [
+          'Option A: Grip a sturdy overhead bar and hang with active shoulders for 30 seconds.',
+          'Option B: Roll up a thick towel tightly and wring it aggressively in alternating directions for 30 seconds.',
+          'Keep grip pressure maximal throughout the full 30-second clock.',
+          'Rest 45 seconds and shake out forearms between sets.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'fb-3',
+    dayNumber: 3,
+    title: 'Load Securement & Anti-Rotation',
+    subtitle: 'Core & Stamina • Flatbed Ready 5-Week OTR Hitch',
+    description:
+      'Trains rotational stability so you protect your spine when leaning into a cheater bar or walking across uneven dunnage.',
+    targetFocus: 'Anti-Rotation Core, Deep Spinal Stability, Coordination & Cardio Stamina',
+    durationMinutes: 30,
+    equipmentRequired: ['Heavy Resistance Band', 'Grab Handle / Mirror Anchor', 'Mat / Asphalt Lane', '70–80 ft Tractor-Trailer Loop'],
+    recommendedTime: 'Day 3 of 4-Day Flexible Split (25–35 Minutes)',
+    exercises: [
+      {
+        id: 'fb3-ex1',
+        name: 'Banded Pallof Press',
+        targetArea: 'Obliques, Deep Transverse Abdominis & Spine Protection',
+        equipment: 'Resistance Band',
+        rigAnchor: 'Anchor band at chest height on grab handle or trailer rail',
+        sets: 3,
+        repsOrDuration: '12 / side',
+        tempo: 'Smooth control (RPE 7)',
+        restSeconds: 45,
+        coachingCue:
+          'Anchor band at chest height, step out for tension, and press straight forward without letting your torso twist.',
+        posturalBenefit:
+          'Trains anti-rotation bracing so your lumbar discs stay locked and protected when leaning heavy weight into a cheater bar.',
+        stepGuide: [
+          'Anchor resistance band at chest height and stand sideways to the anchor.',
+          'Step out to establish strong lateral tension, clasping band tightly at your sternum.',
+          'Press hands straight out in front of your chest, fighting the band so hips and shoulders never twist.',
+          'Return to chest under control; perform 12 reps per side.'
+        ]
+      },
+      {
+        id: 'fb3-ex2',
+        name: 'Bird-Dog (3-sec hold)',
+        targetArea: 'Deep Spinal Stabilizers, Glutes & Shoulder Control',
+        equipment: 'Sleeper Berth',
+        rigAnchor: 'Sleeper berth mattress or clean ground mat',
+        sets: 3,
+        repsOrDuration: '10 / side',
+        tempo: 'Slow control · 3-sec hold per rep',
+        restSeconds: 45,
+        coachingCue:
+          'Extend opposite arm and leg slowly. Builds deep spinal stability against road vibration.',
+        posturalBenefit:
+          'Reinforces deep multifidus and lumbar stabilizers battered by 600 miles of cab seat vibration.',
+        stepGuide: [
+          'Start on hands and knees with wrists under shoulders, knees under hips, and spine neutral.',
+          'Slowly extend your right arm straight forward and left leg straight back without rotating hips.',
+          'Hold fully extended for a strict 3-second count while bracing abs.',
+          'Return smoothly and switch sides for 10 reps per side.'
+        ]
+      },
+      {
+        id: 'fb3-ex3',
+        name: 'Plank Shoulder Taps',
+        targetArea: 'Anti-Rotation Core, Shoulders & Pelvis Control',
+        equipment: 'Bodyweight',
+        rigAnchor: 'Sleeper mat or clean parking surface',
+        sets: 3,
+        repsOrDuration: '20 total',
+        tempo: 'Smooth control (zero hip sway)',
+        restSeconds: 45,
+        coachingCue:
+          'Widen your feet and tap opposite shoulders without letting your hips sway.',
+        posturalBenefit:
+          'Builds three-point stability and shoulder-to-hip bracing for working along narrow deck edges and uneven loads.',
+        stepGuide: [
+          'Assume a high push-up plank with hands stacked under shoulders and feet widened for stability.',
+          'Squeeze glutes and lock your pelvis flat toward the ground.',
+          'Lift one hand to tap the opposite shoulder without letting hips shift or rotate.',
+          'Alternate smoothly for 20 total taps (10 per side).'
+        ]
+      },
+      {
+        id: 'fb3-ex4',
+        name: 'Bear Crawl (Forward/Back)',
+        targetArea: 'Full-Body Coordination, Core, Quads & Shoulders',
+        equipment: 'Bodyweight',
+        rigAnchor: 'Truck-stop lane or clean lot strip (20-yard stretch)',
+        sets: 3,
+        repsOrDuration: '20 yards',
+        tempo: 'Controlled low-knee crawl',
+        restSeconds: 60,
+        coachingCue:
+          'Keep knees 1 inch off the ground. Builds full-body coordination for crawling over tarped loads to secure bungees.',
+        posturalBenefit:
+          'Directly develops cross-crawl shoulder, hip, and core stamina for climbing across tarped freight to hook bungees.',
+        hazardNote: 'Check ground for glass, gravel, or diesel slicks before hands touch pavement; wear work gloves if needed.',
+        stepGuide: [
+          'Start on hands and toes with shins parallel to the ground and knees hovering 1 inch off the floor.',
+          'Move opposite hand and foot together in short, controlled steps forward for 10 yards.',
+          'Reverse smoothly backward for 10 yards (20 yards total) without letting hips rise.',
+          'Rest 60 seconds before the next set.'
+        ]
+      },
+      {
+        id: 'fb3-ex5',
+        name: 'Brisk Trailer-Lap Walk',
+        targetArea: 'Low-Impact Cardiovascular Conditioning & Active Flush',
+        equipment: 'Bodyweight',
+        rigAnchor: '70–80 ft tractor-trailer perimeter (15–18 laps = ~0.5 miles)',
+        sets: 1,
+        repsOrDuration: '10–15 min',
+        tempo: 'Brisk continuous pace',
+        restSeconds: 0,
+        coachingCue:
+          '15–18 laps around a 70–80 ft tractor-trailer equals ~0.5 miles of low-impact cardiovascular conditioning.',
+        posturalBenefit:
+          'Flushes lower-leg blood pooling from long sitting legs and builds aerobic work capacity for multi-tarp dispatch days.',
+        hazardNote: 'Stay visible in high-traffic truck stops and watch blind spots around neighboring parked tractors.',
+        stepGuide: [
+          'Set a 10–15 minute timer and walk briskly around your 70–80 ft tractor-trailer.',
+          'Keep shoulders back, swing arms naturally, and breathe rhythmically through your nose.',
+          'Aim for 15–18 full laps (~0.5 miles) of continuous low-impact conditioning.',
+          'Use this finisher to visually inspect tires, straps, and securement while cooling down.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'fb-4',
+    dayNumber: 4,
+    title: 'Full-Body Tarp Conditioning',
+    subtitle: 'Metcon Circuit • Flatbed Ready 5-Week OTR Hitch',
+    description:
+      'Simulates the high-heart-rate anaerobic grind of tarping a load in the wind or heat. Complete the prescribed rounds from the 5-Week Roadmap table (3 to 5 rounds), resting 60–90 seconds between rounds.',
+    targetFocus: 'Anaerobic Work Capacity, Tarp-Grind Stamina & Full-Body Conditioning',
+    durationMinutes: 25,
+    equipmentRequired: ['Bodyweight', 'Heavy Resistance Band', 'Bumper / Cab Step (Optional)'],
+    recommendedTime: 'Day 4 of 4-Day Flexible Split (Metcon Circuit • 3–5 Rounds per Week)',
+    exercises: [
+      {
+        id: 'fb4-ex1',
+        name: '1. Bodyweight Squats',
+        targetArea: 'Quads, Glutes & Lower-Body Conditioning',
+        equipment: 'Bodyweight',
+        rigAnchor: 'Flat truck-stop lane / beside rig',
+        sets: 3,
+        repsOrDuration: '15 reps',
+        tempo: 'Continuous',
+        restSeconds: 90,
+        coachingCue:
+          'Chest up, hips below parallel, drive knees out over toes.',
+        posturalBenefit:
+          'Opens hips and builds high-rep lower-body stamina for crouching and hauling heavy tarps in wind or heat.',
+        stepGuide: [
+          'Stand with feet shoulder-width apart and toes turned slightly outward.',
+          'Drop hips down below parallel while keeping chest tall and knees tracking over toes.',
+          'Drive smoothly back to full stand and flow directly into Station 2 (Push-Ups).'
+        ]
+      },
+      {
+        id: 'fb4-ex2',
+        name: '2. Push-Ups',
+        targetArea: 'Chest, Shoulders & Pushing Endurance',
+        equipment: 'Bodyweight',
+        rigAnchor: 'Standard floor or hands-elevated on bumper/step',
+        sets: 3,
+        repsOrDuration: '10 reps',
+        tempo: 'Continuous',
+        restSeconds: 90,
+        coachingCue:
+          'Standard floor or hands-elevated on bumper/step; full lockout at top.',
+        posturalBenefit:
+          'Sustains upper-body pushing output under elevated heart rate while keeping shoulders protected.',
+        stepGuide: [
+          'Drop into floor push-ups or place hands on a solid bumper/step.',
+          'Keep core rigid and elbows at 45 degrees through each rep.',
+          'Press to full lockout at the top for 10 continuous reps, then move straight to Banded Rows.'
+        ]
+      },
+      {
+        id: 'fb4-ex3',
+        name: '3. Banded Rows',
+        targetArea: 'Upper Back, Lats & Pulling Stamina',
+        equipment: 'Resistance Band',
+        rigAnchor: 'Seated with band looped around feet or bent-over',
+        sets: 3,
+        repsOrDuration: '12 reps',
+        tempo: 'Continuous',
+        restSeconds: 90,
+        coachingCue:
+          'Seated with band looped around feet or bent-over; squeeze shoulder blades together.',
+        posturalBenefit:
+          'Simulates repeated high-fatigue pulling of wet or wind-caught tarps across steel and lumber loads.',
+        stepGuide: [
+          'Loop heavy band around feet (seated) or stand on band in a hinged bent-over stance.',
+          'Pull band firmly toward midsection, squeezing shoulder blades tightly together.',
+          'Complete 12 continuous reps and immediately transition to Reverse Lunges.'
+        ]
+      },
+      {
+        id: 'fb4-ex4',
+        name: '4. Reverse Lunges',
+        targetArea: 'Legs, Balance & Anaerobic Grit',
+        equipment: 'Bodyweight',
+        rigAnchor: 'Truck-stop lane / flat ground',
+        sets: 3,
+        repsOrDuration: '8 / leg',
+        tempo: 'Continuous',
+        restSeconds: 90,
+        coachingCue:
+          'Alternate legs smoothly; lightly tap back knee and stand tall.',
+        posturalBenefit:
+          'Builds single-leg stability and lung capacity under fatigue for stepping and securing around the deck.',
+        stepGuide: [
+          'Step smoothly backward, lightly tapping or hovering back knee near the ground.',
+          'Drive up through the front heel to stand tall.',
+          'Alternate smoothly for 8 reps per leg (16 total) before dropping straight into Front Plank.'
+        ]
+      },
+      {
+        id: 'fb4-ex5',
+        name: '5. Front Plank',
+        targetArea: 'Core Bracing & Fatigue Control',
+        equipment: 'Bodyweight',
+        rigAnchor: 'Forearms or hands on mat / clean surface',
+        sets: 3,
+        repsOrDuration: '30 seconds',
+        tempo: 'Rest after (60–90s between rounds)',
+        restSeconds: 90,
+        coachingCue:
+          'Forearms or hands; squeeze glutes and tuck ribs down before taking round rest.',
+        posturalBenefit:
+          'Locks down spinal bracing when breathing hard, preventing low-back breakdown at the end of a tarp job.',
+        stepGuide: [
+          'Hold a rigid plank on forearms or hands with glutes squeezed and ribs tucked down.',
+          'Control breathing steadily for the full 30 seconds without sagging hips.',
+          'Take the prescribed round rest (60–90 seconds per Roadmap week) before starting the next round.'
+        ]
+      }
+    ]
+  }
+];
+
+/**
+ * Applies the exact 5-Week OTR Progression Roadmap rules to any Flatbed Ready TrainingDay.
+ */
+export function getFlatbedDayForWeek(day: TrainingDay, weekNumber: 1 | 2 | 3 | 4 | 5): TrainingDay {
+  const week = FLATBED_READY_WEEKS.find((w) => w.weekNumber === weekNumber) || FLATBED_READY_WEEKS[0];
+
+  // Day 4 is the Metcon Circuit: update rounds (sets) and round rest from the Roadmap table
+  if (day.id === 'fb-4') {
+    const isDeload = week.weekNumber === 5;
+    return {
+      ...day,
+      title: `${day.title} — ${week.label} (${week.otrPhase})`,
+      subtitle: `Metcon Circuit • ${week.day4MetconLabel} • ${week.rpeTarget}`,
+      durationMinutes: week.day4MetconRounds >= 5 ? 32 : week.day4MetconRounds === 4 ? 28 : 24,
+      exercises: day.exercises.map((ex, idx) => ({
+        ...ex,
+        sets: week.day4MetconRounds,
+        restSeconds: week.day4MetconRestSeconds,
+        tempo:
+          idx === day.exercises.length - 1
+            ? `Rest ${week.day4MetconRestSeconds}s after round${isDeload ? ' (easy pace)' : ''}`
+            : isDeload
+            ? 'Continuous (easy deload pace · RPE 6)'
+            : 'Continuous'
+      }))
+    };
+  }
+
+  // Helper to apply Week 2/3/4 "+2 reps per set" to rep-based exercises (keeps timed holds, yards, and min intact)
+  const addRepBonus = (repsStr: string, bonus: number): string => {
+    if (bonus <= 0) return repsStr;
+    if (/\b(sec|min|yards?)\b/i.test(repsStr)) return repsStr;
+
+    const rangeMatch = repsStr.match(/^(\d+)\s*[–-]\s*(\d+)(.*)$/);
+    if (rangeMatch) {
+      const lo = parseInt(rangeMatch[1], 10) + bonus;
+      const hi = parseInt(rangeMatch[2], 10) + bonus;
+      return `${lo}–${hi}${rangeMatch[3]}`;
+    }
+
+    const singleMatch = repsStr.match(/^(\d+)(.*)$/);
+    if (singleMatch) {
+      const val = parseInt(singleMatch[1], 10) + bonus;
+      return `${val}${singleMatch[2]}`;
+    }
+
+    return repsStr;
+  };
+
+  // Main lifts on Days 1-3 are the primary first 3 exercises of each day
+  const isMainLift = (exIndex: number) => exIndex < 3;
+
+  return {
+    ...day,
+    title: `${day.title} — ${week.label} (${week.otrPhase})`,
+    subtitle: `${day.subtitle.split('•')[0].trim()} • ${week.label}: ${week.otrPhase} (${week.rpeTarget})`,
+    durationMinutes:
+      week.weekNumber === 4 ? 35 : week.weekNumber === 5 ? 25 : week.weekNumber >= 2 ? 32 : 30,
+    exercises: day.exercises.map((ex, idx) => {
+      const isWalkFinisher = ex.id === 'fb3-ex5';
+      let nextSets = ex.sets;
+
+      if (!isWalkFinisher) {
+        if (week.setDeltaAll) {
+          nextSets = Math.max(2, ex.sets + week.setDeltaAll);
+        } else if (week.setDeltaMainLifts && isMainLift(idx)) {
+          nextSets = ex.sets + week.setDeltaMainLifts;
+        }
+      }
+
+      const nextReps = isWalkFinisher ? ex.repsOrDuration : addRepBonus(ex.repsOrDuration, week.repBonus);
+
+      // Apply specific tempo rules per week from the PDF
+      let nextTempo = ex.tempo;
+      if (week.weekNumber === 1) {
+        nextTempo = isWalkFinisher ? 'Brisk continuous pace' : 'Smooth control (RPE 7 · 3 RIR)';
+      } else if (week.weekNumber === 2) {
+        const hasPause = /lunge|row/i.test(ex.name);
+        nextTempo = hasPause
+          ? 'Strict form · 2-sec pause at bottom'
+          : isWalkFinisher
+          ? 'Brisk continuous pace'
+          : 'Strict form (+2 reps volume build)';
+      } else if (week.weekNumber === 3) {
+        const hasEccentric = /step-up|push-up|rdl|press/i.test(ex.name);
+        nextTempo = hasEccentric
+          ? '3-sec lowering (eccentric) phase'
+          : isWalkFinisher
+          ? 'Brisk continuous pace'
+          : 'Controlled time under tension (RPE 8)';
+      } else if (week.weekNumber === 4) {
+        nextTempo = isWalkFinisher
+          ? 'Brisk continuous pace'
+          : 'Heavy band tension / load (RPE 8.5–9)';
+      } else if (week.weekNumber === 5) {
+        nextTempo = isWalkFinisher ? 'Easy recovery walk (10–15 min)' : 'Fast, crisp reps (RPE 6 deload)';
+      }
+
+      return {
+        ...ex,
+        sets: nextSets,
+        repsOrDuration: nextReps,
+        tempo: nextTempo
+      };
+    })
+  };
+}

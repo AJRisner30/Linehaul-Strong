@@ -616,6 +616,8 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
                     return { label: 'LIGHT DB ANYWHERE', color: 'bg-amber-500/15 text-amber-400 border-amber-500/30' };
                   case 'road-warrior':
                     return { label: 'ROAD WARRIOR GYM', color: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
+                  case 'flatbed-ready':
+                    return { label: 'FLATBED READY 5-WK', color: 'bg-[#FF6B00]/25 text-amber-300 border-[#FF6B00]/60' };
                   default:
                     return { label: 'REST STOP PROTOCOL', color: 'bg-[#FF6B00]/15 text-[#FF6B00] border-[#FF6B00]/30' };
                 }
@@ -711,6 +713,7 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
                     className="w-full bg-[#0A0D12] border border-[#243040] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF6B00]"
                   >
                     <option value="road-warrior">Road Warrior Gym (Planet Fitness 3-Day Plan)</option>
+                    <option value="flatbed-ready">Flatbed Ready: 5-Week OTR Hitch Program</option>
                     <option value="rest-stop-protocol">Rest Stop Protocol</option>
                     <option value="light-db">Light DB Anywhere</option>
                     <option value="custom-coaching">Coach AJ Custom Plan</option>

@@ -20,7 +20,9 @@ import {
   LogOut, 
   LogIn, 
   ChevronRight,
-  Download
+  Download,
+  Truck,
+  Lock
 } from 'lucide-react';
 import { ActiveNavTab } from './BrandHeader';
 import { DriverAccount } from '../types';
@@ -69,7 +71,7 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
   };
 
   // Determine which primary bottom-nav item is active
-  const isWorkoutActive = ['rest-stop', 'light-db', 'road-warrior'].includes(activeTab);
+  const isWorkoutActive = ['rest-stop', 'light-db', 'road-warrior', 'flatbed-ready'].includes(activeTab);
   const isGpsActive = activeTab === 'hub-runner';
   const isDrillsActive = activeTab === 'dock-drills';
   const isGalleyActive = activeTab === 'nutrition';
@@ -269,6 +271,30 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
                 Road Protocols & Calculators
               </span>
               <div className="grid grid-cols-1 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('flatbed-ready')}
+                  className={`w-full flex items-center justify-between p-3 rounded-xl border transition ${
+                    activeTab === 'flatbed-ready'
+                      ? 'bg-[#FF6B00]/15 border-[#FF6B00] text-white'
+                      : 'bg-[#131923] border-amber-500/30 text-amber-300 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Truck className="w-4 h-4 text-[#FF6B00]" />
+                    <span className="font-bold uppercase">Flatbed Ready: 5-Week OTR</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {!isAdmin && currentMembership?.tier !== 'pro' && currentMembership?.tier !== 'trial' && currentMembership?.tier !== 'fleet' && currentMembership?.tier !== 'fleet_pending' && (
+                      <span className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/50 flex items-center gap-1">
+                        <Lock className="w-2.5 h-2.5" />
+                        PRO
+                      </span>
+                    )}
+                    <ChevronRight className="w-4 h-4 text-slate-500" />
+                  </div>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => handleSelectTab('hos-recovery')}

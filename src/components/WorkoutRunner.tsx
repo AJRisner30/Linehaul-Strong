@@ -107,15 +107,19 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
 
     if (currentSet < currentAdjusted.sets) {
       setCurrentSet((s) => s + 1);
-      setIsResting(true);
-      setRestTimeRemaining(currentAdjusted.restSeconds);
+      if (currentAdjusted.restSeconds > 0) {
+        setIsResting(true);
+        setRestTimeRemaining(currentAdjusted.restSeconds);
+      }
     } else {
       // Finished all sets for this exercise
       if (currentExerciseIndex < day.exercises.length - 1) {
         setCurrentExerciseIndex((idx) => idx + 1);
         setCurrentSet(1);
-        setIsResting(true);
-        setRestTimeRemaining(currentAdjusted.restSeconds + 15);
+        if (currentAdjusted.restSeconds > 0) {
+          setIsResting(true);
+          setRestTimeRemaining(currentAdjusted.restSeconds + 15);
+        }
       } else {
         // Entire protocol completed!
         handleFinishEntireWorkout();
@@ -136,12 +140,16 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
 
     const isCustomCoachingDay = day.id.startsWith('custom') || day.subtitle?.toLowerCase().includes('custom');
     const isRoadWarriorDay = day.id.startsWith('rw') || day.subtitle?.toLowerCase().includes('road warrior') || day.subtitle?.toLowerCase().includes('planet fitness');
+    const isFlatbedReadyDay = day.id.startsWith('fb') || day.subtitle?.toLowerCase().includes('flatbed');
     const isLightDbDay = day.id.startsWith('db');
 
     let logType: WorkoutLogEntry['type'] = 'rest-stop-protocol';
     let logNote = `Completed all ${day.exercises.length} tactical rig movements under AJ Risner Rest Stop Protocol.`;
 
-    if (isRoadWarriorDay) {
+    if (isFlatbedReadyDay) {
+      logType = 'flatbed-ready';
+      logNote = `Completed all ${day.exercises.length} flatbed conditioning movements under Flatbed Ready: 5-Week OTR Hitch Program.`;
+    } else if (isRoadWarriorDay) {
       logType = 'road-warrior';
       logNote = `Completed all ${day.exercises.length} compound lifts under Coach AJ Risner Road Warrior Gym Protocol.`;
     } else if (isLightDbDay) {

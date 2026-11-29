@@ -46,7 +46,7 @@ export const DailyShiftCheckInModal: React.FC<DailyShiftCheckInModalProps> = ({
     existingPlan?.energyLevel ?? 'fresh'
   );
   const [equipmentContext, setEquipmentContext] = useState<
-    'rig-rest-stop' | 'in-cab-db' | 'commercial-gym' | 'dock-bay'
+    'rig-rest-stop' | 'in-cab-db' | 'commercial-gym' | 'dock-bay' | 'flatbed-otr'
   >(existingPlan?.equipmentContext ?? 'rig-rest-stop');
 
   // Dynamically compute the tactical Plan of Action based on shift length, timing (before vs after shift), and energy
@@ -62,7 +62,12 @@ export const DailyShiftCheckInModal: React.FC<DailyShiftCheckInModalProps> = ({
 
     // Determine protocol and duration based on Before vs After Shift + Shift Hours
     if (workoutTiming === 'before-shift') {
-      if (equipmentContext === 'commercial-gym' && !isHeavyHaulDay) {
+      if (equipmentContext === 'flatbed-otr') {
+        recommendedTab = 'flatbed-ready';
+        recommendedTitle = 'Pre-Trip Flatbed Ready: 5-Week OTR Hitch Session';
+        recommendedDurationMinutes = isHeavyHaulDay ? 25 : 30;
+        tacticalDirective = `Pre-Trip Flatbed Ignition before your ${estimatedShiftHours}h shift: Knock out your 25–30 min Flatbed Ready hitch session (cab step, heavy band & bodyweight) plus the 5-minute hip/hamstring reset before strapping and rolling out.`;
+      } else if (equipmentContext === 'commercial-gym' && !isHeavyHaulDay) {
         recommendedTab = 'road-warrior';
         recommendedTitle = 'Pre-Trip Road Warrior Gym Split (Push / Pull / Legs)';
         recommendedDurationMinutes = 35;
@@ -93,6 +98,11 @@ export const DailyShiftCheckInModal: React.FC<DailyShiftCheckInModalProps> = ({
         recommendedTitle = 'Post-Shift Lumbar Decompression & Sleeper Berth Reset';
         recommendedDurationMinutes = 12;
         tacticalDirective = `Post-Shift Recovery Directive (${estimatedShiftHours}h haul): After ${estimatedShiftHours} hours of road vibration, skip heavy CNS loading tonight. Run the 12-minute Lumbar & Hip Flexor Decompression routine before your 10-hour sleeper berth reset.`;
+      } else if (equipmentContext === 'flatbed-otr') {
+        recommendedTab = 'flatbed-ready';
+        recommendedTitle = 'Post-Shift Flatbed Ready: 5-Week OTR Hitch Session';
+        recommendedDurationMinutes = 30;
+        tacticalDirective = `Post-Shift Flatbed Yard Conditioning (${estimatedShiftHours}h haul): Park for your 10-hour break, execute your next Flatbed Ready day (scale ability level to Beginner if you tarped heavy loads today), and finish with the Daily 5-Minute Pre/Post-Trip Reset.`;
       } else if (equipmentContext === 'in-cab-db') {
         recommendedTab = 'light-db';
         recommendedTitle = 'Post-Shift Sleeper Berth Dumbbell Hypertrophy';
@@ -349,6 +359,7 @@ export const DailyShiftCheckInModal: React.FC<DailyShiftCheckInModalProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: 'rig-rest-stop', label: 'Rig & Rest Stop', sub: 'Tires / Grab Rails' },
+                  { id: 'flatbed-otr', label: 'Flatbed & Band', sub: '5-Wk OTR (Pro/Trial)' },
                   { id: 'in-cab-db', label: 'In-Cab Dumbbells', sub: 'Sleeper Bunk' },
                   { id: 'commercial-gym', label: 'Commercial Gym', sub: "53' Lot Access" },
                   { id: 'dock-bay', label: 'Dock Bay Only', sub: 'Bodyweight Micro' }

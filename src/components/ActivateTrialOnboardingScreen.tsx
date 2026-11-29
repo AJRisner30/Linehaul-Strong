@@ -330,14 +330,14 @@ export const ActivateTrialOnboardingScreen: React.FC<ActivateTrialOnboardingScre
               {/* Included Protocols Checklist */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-tactical">
                 {[
-                  'Rest Stop 4-Day Split (Tire & Grab Rail Anchors)',
-                  'Light Dumbbell In-Cab Sleeper Bunk Program',
+                  'Flatbed Ready: 5-Week OTR Hitch Program (Tarp, Winch & Deck)',
                   'Road Warrior 3-Day Commercial Gym Split',
                   "Gyms & 53' Semi-Truck Parking GPS Map",
+                  'Rest Stop 4-Day Split (Tire & Grab Rail Anchors)',
+                  'Light Dumbbell In-Cab Sleeper Bunk Program',
                   'Dock Door 5–10 Min Micro-Drills & Timers',
                   'Cab-Galley 12V Cooker Recipes & Fuel Stop Grades',
-                  'Daily Pre-Trip Shift Check-In & HOS Sleep Recovery',
-                  '100% Offline Ready for 0-Bars Rural Rest Stops'
+                  'Daily Pre-Trip Shift Check-In & 100% Offline Mode'
                 ].map((item, idx) => (
                   <div
                     key={idx}

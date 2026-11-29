@@ -16,12 +16,14 @@ import {
   Utensils,
   Bed,
   Droplet,
-  ClipboardList
+  ClipboardList,
+  Truck
 } from 'lucide-react';
 import { MembershipTier } from '../types';
 
 export type PaywallFeature = 
-  | 'road-warrior' 
+  | 'road-warrior'
+  | 'flatbed-ready'
   | 'hub-runner' 
   | 'custom-plan'
   | 'rest-stop'
@@ -156,6 +158,31 @@ export const TacticalPaywallCard: React.FC<TacticalPaywallCardProps> = ({
             { name: 'Standing Overhead Military Press', setsReps: '3 Sets × 8-10 Reps' },
             { name: 'Cable Rope Tricep Pressdown', setsReps: '3 Sets × 12-15 Reps' },
             { name: 'Dips or Machine Chest Fly', setsReps: '3 Sets × 10-12 Reps' }
+          ]
+        };
+      case 'flatbed-ready':
+        return {
+          title: 'Flatbed Ready: 5-Week OTR Hitch Program',
+          subtitle: 'Road & Yard Strength, Mobility, and Securement Conditioning for Flatbed Drivers',
+          badge: isTrialExpired ? 'SUBSCRIPTION REQUIRED' : currentTier === 'starter' ? 'PRO EXCLUSIVE ($30/MO)' : '14-DAY TRIAL OR PRO',
+          icon: Truck,
+          description:
+            'Designed for a standard 4-to-5-week over-the-road (OTR) dispatch cycle or pre-orientation preparation. Builds the exact physical capacity for heaving 80–120 lb lumber and steel tarps, cranking winch bars, throwing 4-inch straps, and climbing 5-foot decks—with full Beginner, Intermediate, and Advanced ability scaling.',
+          unlockedIncludes: [
+            'Interactive 5-Week OTR Progression Roadmap (Break-In → Peak Yard Capacity → Home-Time Deload)',
+            'Day 1: Tarp Haul & Deck Climb (Lower Body & Hinge Power)',
+            'Day 2: Winch Bar & Strap Throw (Upper Push, Pull & Grip)',
+            'Day 3: Load Securement & Anti-Rotation (Core & Stamina)',
+            'Day 4: Full-Body Tarp Conditioning (3–5 Round Metcon Circuit)',
+            'Daily 5-Minute Pre/Post-Trip Reset + Official Printable PDF Guide'
+          ],
+          sneakPeekTitle: 'Preview of Day 1: Tarp Haul & Deck Climb',
+          sneakPeekExercises: [
+            { name: 'Alternating Step-Ups (High Cab Step)', setsReps: '4 Sets × 12 / leg • 60s Rest' },
+            { name: 'Banded / Single-Leg RDL', setsReps: '4 Sets × 12 / leg • 60s Rest' },
+            { name: 'Reverse Lunges', setsReps: '3 Sets × 10 / leg • 60s Rest' },
+            { name: 'Glute Bridges (2-sec hold)', setsReps: '3 Sets × 15 Reps • 45s Rest' },
+            { name: "Farmer's Carry / Band Hold", setsReps: '3 Sets × 45 sec • 60s Rest' }
           ]
         };
       case 'hub-runner':
@@ -354,7 +381,7 @@ export const TacticalPaywallCard: React.FC<TacticalPaywallCardProps> = ({
               ) : feature === 'custom-plan' ? (
                 '⚡ 1-on-1 Coach AJ custom programming is personally authored for Road Warrior Pro ($30/mo) members. Drivers on the 14-Day Free Trial or Starter tier can train with the Road Warrior gym split or In-Cab protocols.'
               ) : currentTier === 'starter' ? (
-                '⚡ The $15 Starter tier is focused on In-Cab & Rest-Stop protocols. Upgrade to Road Warrior Pro ($30/mo) to unlock commercial gym splits and verified 53\' semi parking GPS.'
+                '⚡ The $15 Starter tier is focused on In-Cab & Rest-Stop protocols. Upgrade to Road Warrior Pro ($30/mo) to unlock the Flatbed Ready 5-Week OTR Hitch Program, Road Warrior commercial gym split, and verified 53\' semi parking GPS.'
               ) : (
                 '⚡ Subscription required to access this protocol. Unlock immediate access with Road Warrior Pro ($30/mo) or Starter ($15/mo).'
               )}

@@ -8,6 +8,7 @@ import { BrandHeader, ActiveNavTab } from './components/BrandHeader';
 import { RestStopSplitView } from './components/RestStopSplitView';
 import { LightDbProgramView } from './components/LightDbProgramView';
 import { RoadWarriorProgramView } from './components/RoadWarriorProgramView';
+import { FlatbedReadyProgramView } from './components/FlatbedReadyProgramView';
 import { DockDoorDrillsView } from './components/DockDoorDrillsView';
 import { CabGalleyNutritionView } from './components/CabGalleyNutritionView';
 import { HosRecoveryView } from './components/HosRecoveryView';
@@ -259,7 +260,7 @@ export default function App() {
   }, [isAndroidHubOpen, isAuthModalOpen, activeWorkoutDay, activeTab]);
 
   const handleTabChangeWithHistory = (newTab: ActiveNavTab) => {
-    if (effectiveTier === 'none' && !isAdmin && ['rest-stop', 'light-db', 'road-warrior', 'dock-drills', 'custom-plan', 'hub-runner', 'nutrition', 'hos-recovery', 'hydration', 'logbook'].includes(newTab)) {
+    if (effectiveTier === 'none' && !isAdmin && ['rest-stop', 'light-db', 'road-warrior', 'flatbed-ready', 'dock-drills', 'custom-plan', 'hub-runner', 'nutrition', 'hos-recovery', 'hydration', 'logbook'].includes(newTab)) {
       if (membership.trialExpiresDate) {
         showToast('14-Day Free Trial expired. Redirecting to subscription packages.');
         setActiveTab('pricing');
@@ -709,6 +710,25 @@ export default function App() {
           )
         )}
 
+        {activeTab === 'flatbed-ready' && (
+          isFeatureUnlocked(effectiveTier, 'flatbed-ready') ? (
+            <FlatbedReadyProgramView
+              onStartDayWorkout={(day) => setActiveWorkoutDay(day)}
+              loggedWorkouts={workoutLogs}
+              onContactCoach={() => setActiveTab('contact')}
+            />
+          ) : (
+            <TacticalPaywallCard
+              feature="flatbed-ready"
+              currentTier={effectiveTier}
+              trialExpiresDate={membership.trialExpiresDate}
+              onUpgradeToPro={() => setActiveTab('pricing')}
+              onNavigateToUnlocked={(tab) => setActiveTab(tab)}
+              onActivateTrial={() => setIsAuthModalOpen(true)}
+            />
+          )
+        )}
+
         {activeTab === 'dock-drills' && (
           isFeatureUnlocked(effectiveTier, 'dock-drills') ? (
             <DockDoorDrillsView
@@ -956,6 +976,7 @@ export default function App() {
               <button onClick={() => setActiveTab('rest-stop')} className="hover:text-white transition">Rest Stop Protocol</button>
               <button onClick={() => setActiveTab('light-db')} className="hover:text-white transition">Light DB Anywhere</button>
               <button onClick={() => setActiveTab('road-warrior')} className="hover:text-white transition text-amber-300 font-semibold">Road Warrior Gym</button>
+              <button onClick={() => setActiveTab('flatbed-ready')} className="hover:text-white transition text-amber-300 font-semibold">Flatbed Ready 5-Wk OTR</button>
               <button onClick={() => setActiveTab('dock-drills')} className="hover:text-white transition">Dock Door Drills</button>
               <button onClick={() => setActiveTab('custom-plan')} className="text-[#FF6B00] font-bold hover:underline">My Custom Plan</button>
               {Boolean(currentDriver?.email && isAdminUser(currentDriver.email)) && (

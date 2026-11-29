@@ -39,7 +39,7 @@ interface PricingPackagesViewProps {
   currentDriver: Omit<DriverAccount, 'passwordHash'> | null;
   currentMembership: MembershipMetadata;
   onMembershipUpdated: (newMetadata: MembershipMetadata) => void;
-  onNavigateToWorkout: (tabName: 'rest-stop' | 'light-db' | 'road-warrior' | 'custom-plan') => void;
+  onNavigateToWorkout: (tabName: 'rest-stop' | 'light-db' | 'road-warrior' | 'flatbed-ready' | 'custom-plan') => void;
   onOpenAuth: () => void;
 }
 
@@ -602,6 +602,23 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
                 <td className="py-3 px-4 text-center text-emerald-400 font-bold"><Check className="w-4 h-4 mx-auto" /></td>
               </tr>
               <tr>
+                <td className="py-3 px-4 font-bold text-white">Flatbed Ready: 5-Week OTR Hitch Program (Tarp, Winch &amp; Deck)</td>
+                <td className="py-3 px-4 text-center text-emerald-400 font-bold">
+                  <div className="flex flex-col items-center">
+                    <Check className="w-4 h-4 mx-auto" />
+                    <span className="text-[9px] text-emerald-400 font-tactical font-normal">14D Test Drive</span>
+                  </div>
+                </td>
+                <td className="py-3 px-4 text-center text-rose-500 font-bold">
+                  <div className="flex flex-col items-center">
+                    <X className="w-4 h-4 mx-auto" />
+                    <span className="text-[9px] text-slate-500 font-tactical font-normal">Requires Pro</span>
+                  </div>
+                </td>
+                <td className="py-3 px-4 text-center text-emerald-400 font-bold bg-[#FF6B00]/5"><Check className="w-4 h-4 mx-auto" /></td>
+                <td className="py-3 px-4 text-center text-emerald-400 font-bold"><Check className="w-4 h-4 mx-auto" /></td>
+              </tr>
+              <tr>
                 <td className="py-3 px-4 font-bold text-white">Road Warrior 3-Day Gym Split (Push/Pull/Legs)</td>
                 <td className="py-3 px-4 text-center text-emerald-400 font-bold">
                   <div className="flex flex-col items-center">
@@ -734,14 +751,14 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
           <div className="bg-[#12161F] p-4 rounded-xl border border-[#1F2735] space-y-1.5">
             <h5 className="font-bold text-white uppercase">How does the 14-day free trial work?</h5>
             <p className="text-slate-400 leading-relaxed">
-              When you activate the 14-day free trial, every feature across Linehaul Strong is 100% unlocked with zero payment required. You get all 4 workout splits, nutrition guides, and direct coaching intake.
+              When you activate the 14-day free trial, you get full test-drive access with zero payment required—including Flatbed Ready 5-Week OTR, Road Warrior 3-Day Gym Split, 53&apos; semi parking GPS, Rest Stop, Light DB, Dock Drills, and Cab-Galley nutrition.
             </p>
           </div>
 
           <div className="bg-[#12161F] p-4 rounded-xl border border-[#1F2735] space-y-1.5">
             <h5 className="font-bold text-white uppercase">What is the difference between $15 and $30?</h5>
             <p className="text-slate-400 leading-relaxed">
-              The $15 Starter package includes core rig and in-cab routines (Rest Stop Split, Light DB, Dock Drills, Nutrition, and Hydration). The $30 Pro package unlocks the Road Warrior 3-day commercial gym split with 53' semi parking GPS and 1-on-1 custom rig programming from Coach AJ.
+              The $15 Starter package includes core rig and in-cab routines (Rest Stop Split, Light DB, Dock Drills, Nutrition, and Hydration). The $30 Pro package unlocks the Flatbed Ready 5-Week OTR Hitch Program, Road Warrior 3-day commercial gym split with 53&apos; semi parking GPS, and 1-on-1 custom rig programming from Coach AJ.
             </p>
           </div>
 
