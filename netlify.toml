@@ -1,0 +1,5 @@
+[build.environment]
+  # The Firebase web API key is a public client identifier (it ships in the browser
+  # bundle by design and is secured by Firebase Security Rules), so exclude it from
+  # Netlify secrets smart detection.
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyASaDq2gC4vPCIyD5gpLVbI1mPlfg9cnMY"
