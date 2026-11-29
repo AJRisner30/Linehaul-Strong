@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   ShieldCheck, 
   Check, 
@@ -20,7 +20,8 @@ import {
   Calendar,
   AlertCircle,
   Lock,
-  ExternalLink
+  ExternalLink,
+  EyeOff
 } from 'lucide-react';
 import { 
   SUBSCRIPTION_PACKAGES, 
@@ -34,6 +35,7 @@ import {
 import { MembershipTier, DriverAccount, FleetQuoteInquiry, SquareTransaction } from '../types';
 import { processSquarePayment, getSquareConfig } from '../lib/square';
 import { isAdminUser } from '../lib/coaching';
+import { LegalModalSection } from './TermsAndPrivacyModal';
 
 interface PricingPackagesViewProps {
   currentDriver: Omit<DriverAccount, 'passwordHash'> | null;
@@ -41,6 +43,9 @@ interface PricingPackagesViewProps {
   onMembershipUpdated: (newMetadata: MembershipMetadata) => void;
   onNavigateToWorkout: (tabName: 'rest-stop' | 'light-db' | 'road-warrior' | 'flatbed-ready' | 'custom-plan') => void;
   onOpenAuth: () => void;
+  onOpenLegalModal?: (section: LegalModalSection) => void;
+  initialPricingMode?: 'solo' | 'fleet';
+  onPricingModeChange?: (mode: 'solo' | 'fleet') => void;
 }
 
 export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
@@ -48,13 +53,29 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
   currentMembership,
   onMembershipUpdated,
   onNavigateToWorkout,
-  onOpenAuth
+  onOpenAuth,
+  onOpenLegalModal,
+  initialPricingMode = 'solo',
+  onPricingModeChange
 }) => {
   const isAdmin = !!(currentDriver?.email && isAdminUser(currentDriver.email));
 
-  // Modal states
+  // Solo Driver vs. Fleet & Carrier Pilots tab state
+  const [activePricingMode, setActivePricingMode] = useState<'solo' | 'fleet'>(initialPricingMode);
+
+  useEffect(() => {
+    setActivePricingMode(initialPricingMode);
+  }, [initialPricingMode]);
+
+  const handleSwitchPricingMode = (mode: 'solo' | 'fleet') => {
+    setActivePricingMode(mode);
+    onPricingModeChange?.(mode);
+  };
+
+  // Modal & Form states
   const [isFleetModalOpen, setIsFleetModalOpen] = useState(false);
   const [selectedPlanForCheckout, setSelectedPlanForCheckout] = useState<'starter' | 'pro' | null>(null);
+  const [checkoutTermsAccepted, setCheckoutTermsAccepted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
 
@@ -71,7 +92,20 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
 
   const squareConfig = getSquareConfig();
 
-  // Fleet form state
+  // Inline B2B Fleet Pilot / Quote Form state & ref
+  const inlineFleetFormRef = useRef<HTMLDivElement>(null);
+  const [selectedB2BPackage, setSelectedB2BPackage] = useState<'pilot-250' | 'standard-10'>('pilot-250');
+  const [inlineFleetForm, setInlineFleetForm] = useState({
+    contactNameAndTitle: currentDriver?.name ? `${currentDriver.name} — Safety Director` : '',
+    companyName: currentDriver?.carrier || '',
+    fleetSize: '1–25 Trucks',
+    email: currentDriver?.email || '',
+    phone: ''
+  });
+  const [inlineFleetSubmitted, setInlineFleetSubmitted] = useState<FleetQuoteInquiry | null>(null);
+  const [inlineFleetError, setInlineFleetError] = useState<string | null>(null);
+
+  // Modal Fleet form state
   const [fleetFormData, setFleetFormData] = useState({
     companyName: currentDriver?.carrier || '',
     contactName: currentDriver?.name || '',
@@ -147,7 +181,7 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
 
   const handleSquarePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPlanForCheckout) return;
+    if (!selectedPlanForCheckout || !checkoutTermsAccepted) return;
 
     setIsProcessing(true);
     setSquareError(null);
@@ -216,8 +250,62 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
     }
   };
 
+  const handleSelectB2BFleetCTA = (pkgType: 'pilot-250' | 'standard-10') => {
+    setSelectedB2BPackage(pkgType);
+    setInlineFleetSubmitted(null);
+    setInlineFleetError(null);
+    setInlineFleetForm((prev) => ({
+      ...prev,
+      fleetSize: pkgType === 'pilot-250' ? '1–25 Trucks' : prev.fleetSize === '1–25 Trucks' ? '26–75 Trucks' : prev.fleetSize
+    }));
+    setTimeout(() => {
+      inlineFleetFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+  };
+
+  const handleInlineFleetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !inlineFleetForm.contactNameAndTitle.trim() ||
+      !inlineFleetForm.companyName.trim() ||
+      !inlineFleetForm.email.trim()
+    ) {
+      setInlineFleetError('Please complete Contact Name & Title, Carrier / Fleet Name, and Work Email.');
+      return;
+    }
+
+    setIsProcessing(true);
+    setInlineFleetError(null);
+
+    const parts = inlineFleetForm.contactNameAndTitle.split(/[-—•,/]/);
+    const parsedName = parts[0]?.trim() || inlineFleetForm.contactNameAndTitle.trim();
+    const parsedTitle = parts.slice(1).join(' ').trim() || 'Fleet Safety / Operations';
+
+    const result = await submitFleetInquiry({
+      companyName: inlineFleetForm.companyName.trim(),
+      contactName: parsedName,
+      title: parsedTitle,
+      email: inlineFleetForm.email.trim(),
+      phone: inlineFleetForm.phone.trim(),
+      fleetSize: inlineFleetForm.fleetSize,
+      primaryGoal:
+        selectedB2BPackage === 'pilot-250'
+          ? '30-Day Fleet Pilot ($250 Flat • Up to 25 Drivers)'
+          : 'Standard Fleet Tier ($10/Driver/Mo • B2B Quote)',
+      notes: `Selected B2B Tier: ${selectedB2BPackage === 'pilot-250' ? '30-Day Fleet Pilot ($250 Flat)' : 'Standard Fleet Tier ($10/Driver/Mo)'}`
+    });
+
+    setIsProcessing(false);
+    if (result.success) {
+      setInlineFleetSubmitted(result.inquiry);
+      showFeedback('Fleet pilot & walkthrough request received! Coach AJ Risner will reach out directly.');
+    } else {
+      setInlineFleetError(result.error || 'Unable to submit request. Please try again.');
+    }
+  };
+
   return (
-    <div className="space-y-10 animate-in fade-in pb-12">
+    <div className="space-y-8 animate-in fade-in pb-12">
       {/* Tactical Banner / Feedback Notification */}
       {feedbackBanner && (
         <div className="bg-[#151D29] border-2 border-[#FF6B00] rounded-xl p-4 flex items-center justify-between shadow-2xl text-white">
@@ -234,6 +322,467 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
         </div>
       )}
 
+      {/* Top Two-Tab Switcher: SOLO DRIVER ($15/MO) vs. FLEET & CARRIER PILOTS */}
+      <div className="bg-[#0D1117] border border-[#222C3C] rounded-2xl p-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shadow-xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
+          <button
+            type="button"
+            onClick={() => handleSwitchPricingMode('solo')}
+            className={`py-3.5 px-5 rounded-xl text-xs sm:text-sm font-tactical font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2.5 border ${
+              activePricingMode === 'solo'
+                ? 'bg-[#FF6B00] text-[#0A0D12] border-[#FF6B00] shadow-lg shadow-[#FF6B00]/25'
+                : 'bg-[#141A24] text-slate-300 hover:text-white border-[#243044]'
+            }`}
+          >
+            <Dumbbell className="w-4 h-4 stroke-[2.5]" />
+            <span>SOLO DRIVER ($15/MO)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSwitchPricingMode('fleet')}
+            className={`py-3.5 px-5 rounded-xl text-xs sm:text-sm font-tactical font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2.5 border ${
+              activePricingMode === 'fleet'
+                ? 'bg-[#FF6B00] text-[#0A0D12] border-[#FF6B00] shadow-lg shadow-[#FF6B00]/25'
+                : 'bg-[#141A24] text-slate-300 hover:text-white border-[#243044]'
+            }`}
+          >
+            <Truck className="w-4 h-4 stroke-[2.5]" />
+            <span>FLEET &amp; CARRIER PILOTS</span>
+            <span
+              className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-black ${
+                activePricingMode === 'fleet'
+                  ? 'bg-[#0A0D12]/20 text-[#0A0D12]'
+                  : 'bg-[#FF6B00]/15 text-[#FF6B00] border border-[#FF6B00]/40'
+              }`}
+            >
+              B2B
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* =================================================================== */}
+      {/* TAB 2 VIEW: FLEET & CARRIER PILOTS (B2B COMMERCIAL OFFERING)        */}
+      {/* =================================================================== */}
+      {activePricingMode === 'fleet' ? (
+        <div className="space-y-8 animate-in fade-in duration-200">
+          {/* B2B Hero Header */}
+          <div className="bg-gradient-to-r from-[#141A24] via-[#0E131B] to-[#141A24] border-2 border-[#263345] rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <div className="max-w-4xl space-y-3 relative z-10">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#FF6B00]/15 border border-[#FF6B00]/40 text-[#FF6B00] text-xs font-mono font-black uppercase tracking-wider">
+                <Truck className="w-3.5 h-3.5" />
+                <span>B2B DRIVER RETENTION &amp; DOT READINESS</span>
+              </div>
+
+              <h2 className="text-2xl sm:text-4xl font-black font-heading uppercase text-white tracking-wide">
+                KEEP YOUR DRIVERS HEALTHY, <span className="text-[#FF6B00]">CLEARED &amp; ROLLING</span>
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300 font-tactical leading-relaxed max-w-3xl">
+                Turnkey mobile wellness built around 11-hour shifts, rest stops, and DOT card readiness—100% firewalled from employer HIPAA/ADA liability.
+              </p>
+            </div>
+
+            {/* Three Value Pillar Cards (compact dark steel cards) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-7">
+              <div className="bg-[#10151E] border border-[#253246] rounded-2xl p-5 space-y-2">
+                <div className="flex items-center gap-2 text-[#FF6B00] text-xs font-mono font-black uppercase">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>1 • CUT $10K+ TURNOVER</span>
+                </div>
+                <h3 className="text-base font-black font-heading uppercase text-white">
+                  CUT $10K+ TURNOVER
+                </h3>
+                <p className="text-xs text-slate-300 font-tactical leading-relaxed">
+                  Helps drivers avoid short-term DOT card sidelines, blood pressure spikes, and lower-back injuries.
+                </p>
+              </div>
+
+              <div className="bg-[#10151E] border border-[#253246] rounded-2xl p-5 space-y-2">
+                <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono font-black uppercase">
+                  <EyeOff className="w-4 h-4 shrink-0" />
+                  <span>2 • PRIVACY FIREWALL</span>
+                </div>
+                <h3 className="text-base font-black font-heading uppercase text-white">
+                  ZERO HIPAA / ADA EXPOSURE
+                </h3>
+                <p className="text-xs text-slate-300 font-tactical leading-relaxed">
+                  Strict privacy firewall—fleet managers never see individual driver medical flags or DOT failure reasons, only anonymized engagement metrics.
+                </p>
+              </div>
+
+              <div className="bg-[#10151E] border border-[#253246] rounded-2xl p-5 space-y-2">
+                <div className="flex items-center gap-2 text-[#FF6B00] text-xs font-mono font-black uppercase">
+                  <Truck className="w-4 h-4 shrink-0" />
+                  <span>3 • FIELD-TESTED</span>
+                </div>
+                <h3 className="text-base font-black font-heading uppercase text-white">
+                  BUILT FOR THE ROAD
+                </h3>
+                <p className="text-xs text-slate-300 font-tactical leading-relaxed">
+                  15-minute dock-door/rest-stop routines, cab nutrition swaps, and FMCSA HOS-aligned recovery.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Two Fleet Pricing Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Card 1 (Highlighted): 30-DAY FLEET PILOT — $250 FLAT */}
+            <div className="bg-gradient-to-b from-[#1C2330] via-[#121720] to-[#0D1117] border-2 border-[#FF6B00] rounded-2xl p-6 sm:p-7 flex flex-col justify-between shadow-2xl shadow-[#FF6B00]/15 relative">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-md bg-[#FF6B00] text-[#0A0D12] text-[11px] font-mono font-black uppercase tracking-wider">
+                    RECOMMENDED CARRIER PILOT • TURNKEY LAUNCH
+                  </span>
+                  <span className="text-xs font-mono font-bold text-emerald-400 uppercase">
+                    UP TO 25 DRIVERS
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-black font-heading uppercase text-white tracking-wide">
+                    30-DAY FLEET PILOT — <span className="text-[#FF6B00]">$250 FLAT</span>
+                  </h3>
+                  <p className="text-xs text-slate-300 font-tactical mt-1">
+                    Fastest zero-risk way to deploy Linehaul Strong across a terminal or driver cohort in 24 hours.
+                  </p>
+                </div>
+
+                <div className="py-3 border-y border-[#232E40] flex items-baseline gap-2">
+                  <span className="text-3xl sm:text-4xl font-black font-heading text-[#FF6B00] font-mono">
+                    $250
+                  </span>
+                  <span className="text-xs text-slate-400 font-tactical uppercase">
+                    Flat 30-Day Pilot • No Automatic Renewal
+                  </span>
+                </div>
+
+                <ul className="space-y-3 pt-1 text-xs sm:text-sm font-tactical text-slate-200">
+                  <li className="flex items-start gap-2.5">
+                    <div className="w-5 h-5 rounded-full bg-[#FF6B00]/20 text-[#FF6B00] flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </div>
+                    <span>Covers up to 25 Class A drivers (full Pro &amp; DOT Readiness access)</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <div className="w-5 h-5 rounded-full bg-[#FF6B00]/20 text-[#FF6B00] flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </div>
+                    <span>Custom fleet access code &amp; printable driver quick-start flyer</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <div className="w-5 h-5 rounded-full bg-[#FF6B00]/20 text-[#FF6B00] flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </div>
+                    <span>30-day anonymized engagement &amp; retention ROI report</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="pt-6 mt-6 border-t border-[#1E2736]">
+                <button
+                  type="button"
+                  onClick={() => handleSelectB2BFleetCTA('pilot-250')}
+                  className="w-full py-3.5 px-5 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] font-tactical font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#FF6B00]/25 transition flex items-center justify-center gap-2"
+                >
+                  <span>LAUNCH 30-DAY PILOT →</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Card 2: STANDARD FLEET TIER — $10 / DRIVER / MO */}
+            <div className="bg-[#10141C] border-2 border-[#253246] hover:border-slate-500 rounded-2xl p-6 sm:p-7 flex flex-col justify-between shadow-xl transition">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-md bg-[#192333] text-slate-200 border border-[#2D3D56] text-[11px] font-mono font-bold uppercase tracking-wider">
+                    FULL FLEET ROLLOUT • 66% OFF PRO RATE
+                  </span>
+                  <span className="text-xs font-mono font-bold text-slate-400 uppercase">
+                    25–150+ TRUCKS
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-black font-heading uppercase text-white tracking-wide">
+                    STANDARD FLEET TIER — <span className="text-[#FF6B00]">$10 / DRIVER / MO</span>
+                  </h3>
+                  <p className="text-xs text-slate-300 font-tactical mt-1">
+                    Ongoing carrier-wide driver health, injury prevention, and DOT physical readiness platform.
+                  </p>
+                </div>
+
+                <div className="py-3 border-y border-[#1E2635] flex items-baseline gap-2">
+                  <span className="text-3xl sm:text-4xl font-black font-heading text-white font-mono">
+                    $10
+                  </span>
+                  <span className="text-xs text-slate-400 font-tactical uppercase">
+                    / Driver / Month • Custom Carrier Billing
+                  </span>
+                </div>
+
+                <ul className="space-y-3 pt-1 text-xs sm:text-sm font-tactical text-slate-200">
+                  <li className="flex items-start gap-2.5">
+                    <div className="w-5 h-5 rounded-full bg-emerald-950 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </div>
+                    <span>For regional &amp; OTR fleets (25–150+ trucks)</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <div className="w-5 h-5 rounded-full bg-emerald-950 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </div>
+                    <span>Volume discounts available • 100% tax-deductible wellness benefit</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <div className="w-5 h-5 rounded-full bg-emerald-950 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </div>
+                    <span>Includes Flatbed Ready 5-Week OTR, Road Warrior Gym GPS, &amp; DOT Turnaround Hub</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="pt-6 mt-6 border-t border-[#1C2330]">
+                <button
+                  type="button"
+                  onClick={() => handleSelectB2BFleetCTA('standard-10')}
+                  className="w-full py-3.5 px-5 rounded-xl bg-[#1A2332] hover:bg-[#243146] text-white border border-[#354660] hover:border-[#FF6B00] font-tactical font-black text-xs sm:text-sm uppercase tracking-wider transition flex items-center justify-center gap-2"
+                >
+                  <span>REQUEST FLEET QUOTE →</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Inline "REQUEST FLEET PILOT / QUOTE" Form */}
+          <div
+            ref={inlineFleetFormRef}
+            className="bg-[#10141C] border-2 border-[#273449] rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#1E2838]">
+              <div>
+                <span className="text-[11px] font-mono font-bold uppercase text-[#FF6B00] tracking-wider block">
+                  DIRECT B2B CARRIER ONBOARDING • NO OBLIGATION
+                </span>
+                <h3 className="text-xl sm:text-2xl font-black font-heading uppercase text-white">
+                  Request Fleet Pilot / Quote
+                </h3>
+              </div>
+
+              {/* Selected Tier Pill Switcher inside form */}
+              <div className="flex items-center gap-2 bg-[#0A0D12] p-1 rounded-xl border border-[#222D3F]">
+                <button
+                  type="button"
+                  onClick={() => setSelectedB2BPackage('pilot-250')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-mono font-bold uppercase transition ${
+                    selectedB2BPackage === 'pilot-250'
+                      ? 'bg-[#FF6B00] text-[#0A0D12] font-black'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  30-Day Pilot ($250)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedB2BPackage('standard-10')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-mono font-bold uppercase transition ${
+                    selectedB2BPackage === 'standard-10'
+                      ? 'bg-[#FF6B00] text-[#0A0D12] font-black'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Standard ($10/Driver)
+                </button>
+              </div>
+            </div>
+
+            {inlineFleetSubmitted ? (
+              <div className="bg-[#141C28] border-2 border-emerald-500/70 rounded-2xl p-6 text-center space-y-4 animate-in fade-in">
+                <div className="w-14 h-14 rounded-full bg-emerald-500/20 border-2 border-emerald-500 text-emerald-400 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8" />
+                </div>
+                <div className="space-y-1.5 max-w-xl mx-auto">
+                  <span className="text-[10px] font-mono font-black uppercase px-2.5 py-0.5 rounded bg-emerald-500 text-[#07120C]">
+                    FLEET ACCESS REQUEST CONFIRMED
+                  </span>
+                  <h4 className="text-xl font-black font-heading uppercase text-white">
+                    Thank You, {inlineFleetSubmitted.contactName}!
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-300 font-tactical leading-relaxed">
+                    Your request for <strong className="text-white">{inlineFleetSubmitted.companyName}</strong> ({inlineFleetSubmitted.fleetSize}) has been logged. Founder &amp; Head Coach <strong className="text-[#FF6B00]">AJ Risner</strong> will reach out within 1 business day with your fleet access code, driver quick-start flyer, and walkthrough schedule.
+                  </p>
+                </div>
+
+                {/* Founder Contact Details Block */}
+                <div className="bg-[#0D1117] border border-[#253246] rounded-xl p-4 max-w-lg mx-auto text-left text-xs font-tactical space-y-2">
+                  <div className="text-[10px] font-mono font-bold uppercase text-[#FF6B00]">
+                    FOUNDER DIRECT CONTACT DETAILS (AJ RISNER • ISSA ELITE TRAINER)
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-300">
+                    <span>Direct Carrier Email:</span>
+                    <a
+                      href="mailto:risnerathletics@gmail.com"
+                      className="font-mono font-bold text-white hover:text-[#FF6B00] underline"
+                    >
+                      risnerathletics@gmail.com
+                    </a>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-300">
+                    <span>Reference ID:</span>
+                    <span className="font-mono text-slate-400">{inlineFleetSubmitted.id}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setInlineFleetSubmitted(null)}
+                    className="px-4 py-2 rounded-xl bg-[#1A2332] hover:bg-[#243044] text-slate-300 text-xs font-tactical font-bold uppercase transition"
+                  >
+                    Submit Another Fleet Request
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleInlineFleetSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-tactical">
+                  <div className="space-y-1.5">
+                    <label className="text-slate-300 uppercase font-bold text-[11px] block">
+                      Contact Name &amp; Title *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Mark Davis, Safety Director / VP Ops"
+                      value={inlineFleetForm.contactNameAndTitle}
+                      onChange={(e) =>
+                        setInlineFleetForm({ ...inlineFleetForm, contactNameAndTitle: e.target.value })
+                      }
+                      className="w-full bg-[#161E2B] border border-[#2A384E] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-[#FF6B00]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-slate-300 uppercase font-bold text-[11px] block">
+                      Carrier / Fleet Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Heartland Linehaul, Apex Freight"
+                      value={inlineFleetForm.companyName}
+                      onChange={(e) =>
+                        setInlineFleetForm({ ...inlineFleetForm, companyName: e.target.value })
+                      }
+                      className="w-full bg-[#161E2B] border border-[#2A384E] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-[#FF6B00]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-slate-300 uppercase font-bold text-[11px] block">
+                      Fleet Size *
+                    </label>
+                    <select
+                      value={inlineFleetForm.fleetSize}
+                      onChange={(e) =>
+                        setInlineFleetForm({ ...inlineFleetForm, fleetSize: e.target.value })
+                      }
+                      className="w-full bg-[#161E2B] border border-[#2A384E] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#FF6B00]"
+                    >
+                      <option value="1–25 Trucks">1–25 Trucks</option>
+                      <option value="26–75 Trucks">26–75 Trucks</option>
+                      <option value="76–200 Trucks">76–200 Trucks</option>
+                      <option value="200+ Trucks">200+ Trucks</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-tactical">
+                  <div className="space-y-1.5">
+                    <label className="text-slate-300 uppercase font-bold text-[11px] block">
+                      Work Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="safety@carrierfleet.com"
+                      value={inlineFleetForm.email}
+                      onChange={(e) =>
+                        setInlineFleetForm({ ...inlineFleetForm, email: e.target.value })
+                      }
+                      className="w-full bg-[#161E2B] border border-[#2A384E] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-[#FF6B00]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-slate-300 uppercase font-bold text-[11px] block">
+                      Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="(555) 000-0000"
+                      value={inlineFleetForm.phone}
+                      onChange={(e) =>
+                        setInlineFleetForm({ ...inlineFleetForm, phone: e.target.value })
+                      }
+                      className="w-full bg-[#161E2B] border border-[#2A384E] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-[#FF6B00]"
+                    />
+                  </div>
+                </div>
+
+                {inlineFleetError && (
+                  <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-600/50 text-rose-300 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{inlineFleetError}</span>
+                  </div>
+                )}
+
+                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <p className="text-[11px] text-slate-400 font-tactical">
+                    100% Privacy Firewalled • No individual driver health data is ever disclosed to employers.
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={isProcessing}
+                    className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] font-tactical font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#FF6B00]/25 transition flex items-center justify-center gap-2 shrink-0"
+                  >
+                    <Truck className="w-4 h-4 stroke-[2.5]" />
+                    <span>
+                      {isProcessing ? 'Submitting Request...' : 'REQUEST FLEET ACCESS & WALKTHROUGH'}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Legal & Compliance Links Strip in Fleet View */}
+            <div className="pt-4 border-t border-[#1D2533] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-tactical text-slate-400">
+              <span>
+                Linehaul Strong provides general fitness coaching—not medical advice—and is not affiliated with the DOT or FMCSA.
+              </span>
+              <div className="flex items-center gap-4 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onOpenLegalModal?.('terms')}
+                  className="text-slate-400 hover:text-white underline underline-offset-4 transition"
+                >
+                  Terms of Use
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenLegalModal?.('privacy')}
+                  className="text-slate-400 hover:text-white underline underline-offset-4 transition"
+                >
+                  Privacy Policy
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* Header & Mission */}
       <div className="bg-gradient-to-r from-[#141A24] via-[#0E131B] to-[#141A24] border-2 border-[#263345] rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-[#FF6B00]/10 rounded-full blur-3xl pointer-events-none" />
@@ -299,7 +848,10 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
 
             {currentMembership.tier !== 'pro' && (
               <button
-                onClick={() => setSelectedPlanForCheckout('pro')}
+                onClick={() => {
+                  setCheckoutTermsAccepted(false);
+                  setSelectedPlanForCheckout('pro');
+                }}
                 className="text-xs font-tactical font-black uppercase px-3 py-1.5 rounded-lg bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] transition shadow-md shadow-[#FF6B00]/20"
               >
                 Upgrade to Pro ($30)
@@ -524,7 +1076,10 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
                   </div>
                 ) : (
                   <button
-                    onClick={() => setSelectedPlanForCheckout(pkg.id as 'starter' | 'pro')}
+                    onClick={() => {
+                      setCheckoutTermsAccepted(false);
+                      setSelectedPlanForCheckout(pkg.id as 'starter' | 'pro');
+                    }}
                     className={`w-full py-3 px-4 rounded-xl text-xs font-tactical font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
                       isPro
                         ? 'bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] shadow-lg shadow-[#FF6B00]/30 font-black'
@@ -776,7 +1331,32 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Legal & Compliance Links Strip in Packages & Pricing View */}
+        <div className="pt-3 border-t border-[#1D2533] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-tactical text-slate-400">
+          <span>
+            Linehaul Strong provides general fitness coaching—not medical advice—and is not affiliated with the DOT or FMCSA.
+          </span>
+          <div className="flex items-center gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenLegalModal?.('terms')}
+              className="text-slate-400 hover:text-white underline underline-offset-4 transition"
+            >
+              Terms of Use
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenLegalModal?.('privacy')}
+              className="text-slate-400 hover:text-white underline underline-offset-4 transition"
+            >
+              Privacy Policy
+            </button>
+          </div>
+        </div>
       </div>
+        </>
+      )}
 
       {/* MODAL: FLEET PRICING INQUIRY */}
       {isFleetModalOpen && (
@@ -1000,6 +1580,7 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
               <button
                 onClick={() => {
                   setSelectedPlanForCheckout(null);
+                  setCheckoutTermsAccepted(false);
                   setSquareReceipt(null);
                   setSquareError(null);
                 }}
@@ -1216,11 +1797,48 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
                       <span>Encrypted by Square Web Payments API. PCI-DSS Level 1 compliant.</span>
                     </div>
 
+                    {/* Mandatory Checkout Clickwrap Checkbox */}
+                    <div className="p-3.5 rounded-xl bg-[#141A24] border border-[#2B384E] space-y-2">
+                      <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={checkoutTermsAccepted}
+                          onChange={(e) => setCheckoutTermsAccepted(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 accent-[#FF6B00] rounded cursor-pointer shrink-0"
+                        />
+                        <span className="text-[11px] text-slate-300 leading-relaxed">
+                          I agree to the Linehaul Strong{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpenLegalModal?.('terms');
+                            }}
+                            className="text-slate-200 hover:text-[#FF6B00] underline font-bold"
+                          >
+                            Terms of Use
+                          </button>{' '}
+                          and{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpenLegalModal?.('privacy');
+                            }}
+                            className="text-slate-200 hover:text-[#FF6B00] underline font-bold"
+                          >
+                            Privacy Policy
+                          </button>
+                          . I understand this app provides general fitness coaching—not medical advice—and is not affiliated with the DOT or FMCSA. I confirm I am cleared by a physician to exercise.
+                        </span>
+                      </label>
+                    </div>
+
                     <div className="pt-2 flex flex-col gap-2">
                       <button
                         type="submit"
-                        disabled={isProcessing}
-                        className="w-full py-3 px-4 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] text-xs font-tactical font-black uppercase tracking-wider transition shadow-lg shadow-[#FF6B00]/25 flex items-center justify-center gap-2"
+                        disabled={isProcessing || !checkoutTermsAccepted}
+                        className="w-full py-3 px-4 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] disabled:bg-[#232C3B] disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-[#0A0D12] text-xs font-tactical font-black uppercase tracking-wider transition shadow-lg shadow-[#FF6B00]/25 flex items-center justify-center gap-2"
                       >
                         <CreditCard className="w-4 h-4 stroke-[2.5]" />
                         <span>
@@ -1232,7 +1850,10 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => setSelectedPlanForCheckout(null)}
+                        onClick={() => {
+                          setSelectedPlanForCheckout(null);
+                          setCheckoutTermsAccepted(false);
+                        }}
                         className="w-full py-2.5 rounded-xl bg-[#18202C] hover:bg-[#222C3D] text-slate-300 text-xs font-tactical font-bold uppercase transition"
                       >
                         Cancel
@@ -1242,8 +1863,45 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
                 ) : (
                   <div className="space-y-4 text-xs font-tactical">
                     <p className="text-slate-300 leading-relaxed">
-                      Prefer to check out directly on Square's hosted payment page? Click below to launch Square Checkout in your browser with Cash App Pay, Apple Pay, Google Pay, or Credit Card.
+                      Prefer to check out directly on Square's hosted payment page? Confirm the terms below and click to launch Square Checkout in your browser with Cash App Pay, Apple Pay, Google Pay, or Credit Card.
                     </p>
+
+                    {/* Mandatory Checkout Clickwrap Checkbox for Hosted Link */}
+                    <div className="p-3.5 rounded-xl bg-[#141A24] border border-[#2B384E] space-y-2">
+                      <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={checkoutTermsAccepted}
+                          onChange={(e) => setCheckoutTermsAccepted(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 accent-[#FF6B00] rounded cursor-pointer shrink-0"
+                        />
+                        <span className="text-[11px] text-slate-300 leading-relaxed">
+                          I agree to the Linehaul Strong{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpenLegalModal?.('terms');
+                            }}
+                            className="text-slate-200 hover:text-[#FF6B00] underline font-bold"
+                          >
+                            Terms of Use
+                          </button>{' '}
+                          and{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpenLegalModal?.('privacy');
+                            }}
+                            className="text-slate-200 hover:text-[#FF6B00] underline font-bold"
+                          >
+                            Privacy Policy
+                          </button>
+                          . I understand this app provides general fitness coaching—not medical advice—and is not affiliated with the DOT or FMCSA. I confirm I am cleared by a physician to exercise.
+                        </span>
+                      </label>
+                    </div>
 
                     <div className="p-3 bg-[#161D29] border border-[#273549] rounded-xl space-y-2">
                       <div className="flex justify-between items-center text-xs">
@@ -1254,15 +1912,26 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
                             : squareConfig.proCheckoutUrl || 'https://square.link/u/pro-30'}
                         </span>
                       </div>
-                      <a
-                        href={selectedPlanForCheckout === 'starter' ? (squareConfig.starterCheckoutUrl || '#') : (squareConfig.proCheckoutUrl || '#')}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase text-xs flex items-center justify-center gap-2 transition"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span>Open Square Hosted Checkout Link</span>
-                      </a>
+                      {checkoutTermsAccepted ? (
+                        <a
+                          href={selectedPlanForCheckout === 'starter' ? (squareConfig.starterCheckoutUrl || '#') : (squareConfig.proCheckoutUrl || '#')}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase text-xs flex items-center justify-center gap-2 transition"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          <span>Open Square Hosted Checkout Link</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full py-2.5 px-4 rounded-xl bg-[#232C3B] text-slate-500 cursor-not-allowed font-black uppercase text-xs flex items-center justify-center gap-2"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          <span>Check Terms Box Above to Continue</span>
+                        </button>
+                      )}
                     </div>
 
                     <div className="pt-2 flex flex-col gap-2">
@@ -1283,7 +1952,10 @@ export const PricingPackagesView: React.FC<PricingPackagesViewProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => setSelectedPlanForCheckout(null)}
+                        onClick={() => {
+                          setSelectedPlanForCheckout(null);
+                          setCheckoutTermsAccepted(false);
+                        }}
                         className="w-full py-2 rounded-xl text-slate-400 hover:text-white text-xs uppercase"
                       >
                         Cancel

@@ -64,6 +64,9 @@ interface BrandHeaderProps {
   onOpenAndroidHub?: () => void;
   onOpenDailyCheckIn?: () => void;
   onOpenFeatureTour?: () => void;
+  pricingTabMode?: 'solo' | 'fleet';
+  onOpenSoloPricing?: () => void;
+  onOpenFleetPricing?: () => void;
 }
 
 export function getCategoryForTab(tab: ActiveNavTab): PrimaryCategoryId {
@@ -103,9 +106,11 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
   currentMembership,
   onSignOut,
   onOpenAuth,
-  onOpenAndroidHub,
   onOpenDailyCheckIn,
-  onOpenFeatureTour
+  onOpenFeatureTour,
+  pricingTabMode = 'solo',
+  onOpenSoloPricing,
+  onOpenFleetPricing
 }) => {
   const { isInstalled } = usePWAInstall();
   const isAdmin = !!(currentDriver?.email && isAdminUser(currentDriver.email));
@@ -265,9 +270,15 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
 
             <button
               type="button"
-              onClick={() => onTabChange('pricing')}
+              onClick={() => {
+                if (onOpenSoloPricing) {
+                  onOpenSoloPricing();
+                } else {
+                  onTabChange('pricing');
+                }
+              }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition border shrink-0 whitespace-nowrap ${
-                activeTab === 'pricing'
+                activeTab === 'pricing' && pricingTabMode === 'solo'
                   ? 'bg-[#FF6B00] text-[#0D0F12] border-[#FF6B00]'
                   : 'bg-[#151D28] text-white border-emerald-500/50 hover:border-emerald-400'
               }`}
@@ -291,6 +302,41 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
                   $15
                 </span>
               ) : null}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenFleetPricing) {
+                  onOpenFleetPricing();
+                } else {
+                  onTabChange('pricing');
+                }
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition border shrink-0 whitespace-nowrap ${
+                activeTab === 'pricing' && pricingTabMode === 'fleet'
+                  ? 'bg-[#FF6B00] text-[#0D0F12] border-[#FF6B00]'
+                  : 'bg-[#151D28] text-white border-[#FF6B00]/50 hover:border-[#FF6B00]'
+              }`}
+              title="B2B Fleet & Carrier Pilots — Driver Retention & DOT Readiness"
+            >
+              <Truck
+                className={`w-3.5 h-3.5 ${
+                  activeTab === 'pricing' && pricingTabMode === 'fleet'
+                    ? 'text-[#0D0F12]'
+                    : 'text-[#FF6B00]'
+                }`}
+              />
+              <span>FOR FLEETS</span>
+              <span
+                className={`text-[9px] font-mono px-1.5 py-0.2 rounded font-black border ${
+                  activeTab === 'pricing' && pricingTabMode === 'fleet'
+                    ? 'bg-[#0A0D12]/20 text-[#0A0D12] border-[#0A0D12]/30'
+                    : 'bg-[#FF6B00]/15 text-[#FF6B00] border-[#FF6B00]/40'
+                }`}
+              >
+                B2B
+              </span>
             </button>
 
             {!isInstalled && (

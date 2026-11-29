@@ -56,6 +56,7 @@ import { ActivateTrialOnboardingScreen } from './components/ActivateTrialOnboard
 import { DriverFeatureTourModal } from './components/DriverFeatureTourModal';
 import { DailyShiftCheckInModal } from './components/DailyShiftCheckInModal';
 import { DotPhysicalView } from './components/DotPhysicalView';
+import { TermsAndPrivacyModal, LegalModalSection } from './components/TermsAndPrivacyModal';
 
 export default function App() {
   const { isInstalled } = usePWAInstall();
@@ -112,6 +113,8 @@ export default function App() {
   const [activeWorkoutDay, setActiveWorkoutDay] = useState<TrainingDay | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isAndroidHubOpen, setIsAndroidHubOpen] = useState(false);
+  const [legalModalSection, setLegalModalSection] = useState<LegalModalSection | null>(null);
+  const [pricingTabMode, setPricingTabMode] = useState<'solo' | 'fleet'>('solo');
   const [isOnline, setIsOnline] = useState<boolean>(() => typeof navigator !== 'undefined' ? navigator.onLine : true);
 
   // Load driver's isolated workout logs (starts clean and fresh for new drivers)
@@ -418,6 +421,15 @@ export default function App() {
         onOpenAndroidHub={() => setIsAndroidHubOpen(true)}
         onOpenDailyCheckIn={() => setIsDailyCheckInOpen(true)}
         onOpenFeatureTour={() => setIsTourOpen(true)}
+        pricingTabMode={pricingTabMode}
+        onOpenSoloPricing={() => {
+          setPricingTabMode('solo');
+          handleTabChangeWithHistory('pricing');
+        }}
+        onOpenFleetPricing={() => {
+          setPricingTabMode('fleet');
+          handleTabChangeWithHistory('pricing');
+        }}
       />
 
       {/* Floating Tactical Toast */}
@@ -718,6 +730,9 @@ export default function App() {
             }}
             onNavigateToWorkout={(tab) => setActiveTab(tab)}
             onOpenAuth={() => setIsAuthModalOpen(true)}
+            onOpenLegalModal={(section) => setLegalModalSection(section)}
+            initialPricingMode={pricingTabMode}
+            onPricingModeChange={(mode) => setPricingTabMode(mode)}
           />
         )}
 
@@ -933,6 +948,8 @@ export default function App() {
               <button onClick={() => setActiveTab('logbook')} className="hover:text-white transition">Workout Logbook</button>
               <button onClick={() => setActiveTab('pricing')} className="text-emerald-400 font-bold hover:underline">Packages & Pricing</button>
               <button onClick={() => setActiveTab('contact')} className="text-[#FF6B00] font-bold hover:underline">Contact Coach</button>
+              <button onClick={() => setLegalModalSection('terms')} className="text-slate-400 hover:text-slate-200 underline underline-offset-4 transition">Terms of Use</button>
+              <button onClick={() => setLegalModalSection('privacy')} className="text-slate-400 hover:text-slate-200 underline underline-offset-4 transition">Privacy Policy</button>
               {!isInstalled && (
                 <div className="inline-block pl-2 border-l border-slate-700">
                   <PWAInstallButton compact={true} />
@@ -967,6 +984,13 @@ export default function App() {
         isOpen={isAndroidHubOpen}
         onClose={() => setIsAndroidHubOpen(false)}
         currentDriver={currentDriver}
+      />
+
+      {/* Terms of Use & Privacy Policy Dark-Mode Compliance Modal */}
+      <TermsAndPrivacyModal
+        isOpen={legalModalSection !== null}
+        initialSection={legalModalSection || 'terms'}
+        onClose={() => setLegalModalSection(null)}
       />
     </div>
   );

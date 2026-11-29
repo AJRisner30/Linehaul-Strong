@@ -4,22 +4,20 @@ import {
   ShieldCheck,
   AlertTriangle,
   HeartPulse,
-  Droplet,
   Bed,
   Dumbbell,
   Activity,
-  Zap,
   Utensils,
   Award,
   CheckCircle2,
   ArrowRight,
   Calendar,
-  Truck,
   Stethoscope,
   RefreshCw,
   Clock,
   CheckSquare,
-  Square
+  Square,
+  Lock
 } from 'lucide-react';
 import {
   DotPhysicalAssessment,
@@ -47,7 +45,7 @@ interface FailureReasonConfig {
   title: string;
   fmcsaThreshold: string;
   shortBadge: string;
-  problemSummary: string;
+  highRiskClearanceRequired: boolean;
   recommendedProgramName: string;
   recommendedTab: ActiveNavTab;
   recommendedTrainingDay: TrainingDay;
@@ -55,6 +53,7 @@ interface FailureReasonConfig {
   secondaryLabel: string;
   turnaroundDays: string;
   tacticalExplanation: string;
+  complianceSafetyNote?: string;
   dailyActionChecklist: {
     id: string;
     label: string;
@@ -62,216 +61,232 @@ interface FailureReasonConfig {
   }[];
 }
 
+const HIGH_RISK_FLAG_IDS: DotPhysicalFailureReasonId[] = [
+  'blood-pressure',
+  'blood-sugar',
+  'back-mobility-lifting',
+  'cardio-heart-rate'
+];
+
 const FAILURE_REASON_CONFIGS: FailureReasonConfig[] = [
   {
     id: 'blood-pressure',
     title: 'High Blood Pressure / Hypertension',
-    fmcsaThreshold: 'BP ≥ 140/90 mmHg (Stage 1: 1-Yr Card | ≥ 160/100: Temp/Disqualified)',
+    fmcsaThreshold: 'BP ≥ 140/90 mmHg Flag • Low-impact movement, breathing drills, and low-sodium cab fuel to support healthy vascular tone alongside your physician’s care plan.',
     shortBadge: 'BLOOD PRESSURE (≥140/90)',
-    problemSummary: 'Prolonged sitting, high-sodium roller grill food, energy drinks, and cab stress elevate vascular resistance.',
-    recommendedProgramName: 'Rest Stop Protocol — Day 4: Cardio Flush & Core Stability + Dock Door Drills',
+    highRiskClearanceRequired: true,
+    recommendedProgramName: 'Targeted Conditioning Plan — Day 4: Cardio Flush & Core Stability + Dock Door Drills',
     recommendedTab: 'rest-stop',
     recommendedTrainingDay: PROTOCOL_DAYS[3] || PROTOCOL_DAYS[0],
     secondaryTab: 'dock-drills',
     secondaryLabel: 'Open 5-10m Dock Door Cardio Drills',
-    turnaroundDays: '14–21 Day Blood Pressure Drop Protocol',
+    turnaroundDays: '14–21 DAY CARDIOVASCULAR & HYDRATION RESET',
     tacticalExplanation:
-      'Rhythmic lower-body movement (brisk trailer laps, step-ups, and controlled breathing) dilates peripheral blood vessels and lowers systolic pressure by 8–14 mmHg when combined with a <2,000mg sodium Cab-Galley cut.',
+      "Rhythmic lower-body movement (brisk trailer laps, step-ups, and controlled breathing) promotes healthy circulation and supports blood pressure management alongside a <2,000mg sodium Cab-Galley reset and your doctor's guidance.",
     dailyActionChecklist: [
       {
         id: 'bp-1',
         label: 'Complete 20-Min Post-Shift Cardio & Core Decompression (Day 4 Routine)',
-        detail: 'Flushes pooled lower-extremity blood and drops resting vascular tension after long driving blocks.'
+        detail: 'Promotes lower-extremity circulation and helps unwind physical tension after long driving blocks.'
       },
       {
         id: 'bp-2',
-        label: 'Eliminate Roller Grill & Deli Meats (<1,800mg Sodium/Day)',
-        detail: 'Switch to Cab-Galley Green-Light fresh proteins, hard-boiled eggs, and no-salt-added nuts.'
+        label: 'Swap Roller Grill & Deli Meats for Fresh Proteins (<2,000mg Sodium/Day)',
+        detail: 'Use Cab-Galley Green-Light fresh proteins, hard-boiled eggs, and unsalted nuts to help manage fluid retention.'
       },
       {
         id: 'bp-3',
-        label: 'Cut Energy Drinks & Caffeine 6 Hours Before Exam / Sleeper Reset',
-        detail: 'Pre-exam caffeine spikes systolic readings by 10–15 points inside the clinic.'
+        label: 'Cut Energy Drinks & Caffeine 6 Hours Before Sleeper Reset or Exam',
+        detail: 'Avoiding late-shift stimulants supports calmer resting vascular tone and deeper off-duty sleep.'
       },
       {
         id: 'bp-4',
-        label: '5-Minute Box Breathing Before Cuff Inflation (4s In • 4s Hold • 6s Out)',
-        detail: 'Activates the parasympathetic vagus nerve to stop "white-coat hypertension" at the clinic.'
+        label: '5-Minute Box Breathing Wind-Down (4s In • 4s Hold • 6s Out)',
+        detail: 'Supports nervous system relaxation and helps reduce stress before stepping into the clinic.'
       }
     ]
   },
   {
     id: 'blood-sugar',
-    title: 'High Blood Sugar / A1C / Glucose in Urine',
-    fmcsaThreshold: 'A1C > 8.0% or Uncontrolled Blood Glucose / Insulin Protocol Review',
+    title: 'High Blood Sugar / A1C / Glucose Flag',
+    fmcsaThreshold:
+      "Elevated A1C or Glucose Flag • Post-meal walking and low-glycemic cab nutrition to support steady blood sugar alongside your physician's care plan.",
     shortBadge: 'BLOOD SUGAR / A1C',
-    problemSummary: 'Soda, sweet tea, and refined travel-center carbs sit in the bloodstream when skeletal muscles stay inactive for 11 hours.',
-    recommendedProgramName: 'Rest Stop Protocol — Day 1: Lower Body & Hip Decompression (Glucose Sponge)',
+    highRiskClearanceRequired: true,
+    recommendedProgramName: 'Targeted Conditioning Plan — Day 1: Lower Body & Hip Decompression Routine',
     recommendedTab: 'rest-stop',
     recommendedTrainingDay: PROTOCOL_DAYS[0],
     secondaryTab: 'nutrition',
-    secondaryLabel: 'Open Cab-Galley Zero-Spike Nutrition',
-    turnaroundDays: '14–30 Day Insulin Sensitivity Protocol',
+    secondaryLabel: 'Open Cab-Galley Low-Glycemic Nutrition',
+    turnaroundDays: '14–30 DAY METABOLIC & NUTRITION CONDITIONING PLAN',
     tacticalExplanation:
-      'Your glutes, quads, and hamstrings are the largest glucose sponges in your body. Performing 15 minutes of squats, lunges, and step-ups immediately after meals pulls sugar out of your bloodstream without needing extra insulin.',
+      "Consistent lower-body movement—such as brisk post-meal walking, squats, and cab-step lunges—activates large leg muscle groups to support healthy glucose utilization and steady energy alongside your physician's care plan.",
     dailyActionChecklist: [
       {
         id: 'bg-1',
-        label: 'Run Lower-Body Muscle Sponge Routine (Rest Stop Day 1 or Dock Squats)',
-        detail: 'Contracts large leg muscle fibers to clear circulating blood glucose.'
+        label: '10-Minute Post-Meal Trailer Walk',
+        detail: 'Light walking after meals supports healthy digestion and steady post-meal energy before climbing back into the cab.'
       },
       {
         id: 'bg-2',
-        label: '10-Minute Brisk Walk Around Trailer Lot After Every Meal',
-        detail: 'Blunts post-meal blood sugar spikes by up to 30% before climbing back into the cab.'
+        label: 'Swap Sugary Sodas for Electrolytes/Water',
+        detail: 'Replacing sweet tea, soda, and sugary coffee drinks with water and zero-sugar electrolytes eliminates unnecessary refined sugar.'
       },
       {
         id: 'bg-3',
-        label: 'Zero Liquid Sugar Rule (Swap Soda/Sweet Tea for Water + Electrolytes)',
-        detail: 'Liquid fructose and sucrose trigger immediate urine glucose spillage during your DOT urinalysis.'
+        label: 'Run 15-Minute Lower-Body Conditioning Routine (Rest Stop Day 1)',
+        detail: 'Engages glutes, quads, and hamstrings with controlled bodyweight or resistance-band movement.'
       },
       {
         id: 'bg-4',
-        label: 'Anchor Every Meal with 35g+ Lean Protein First',
-        detail: 'Eat protein and fiber before any carbohydrates to slow gastric absorption.'
+        label: 'Anchor Every Meal with 35g+ Lean Protein & Fiber First',
+        detail: 'Pairing lean protein and vegetables ahead of complex carbs supports steady, sustained fuel on the road.'
       }
     ]
   },
   {
     id: 'bmi-sleep-apnea',
     title: 'BMI / Neck Circumference / Sleep Apnea Flag',
-    fmcsaThreshold: 'BMI ≥ 35 kg/m² or Neck Circumference > 17" (Male) / > 16" (Female)',
+    fmcsaThreshold:
+      'BMI ≥ 35 or Neck Circumference Flag • Sustainable weight management and conditioning. Does not replace prescribed CPAP therapy or sleep study compliance.',
     shortBadge: 'BMI / NECK / SLEEP APNEA',
-    problemSummary: 'High BMI or neck circumference triggers mandatory Obstructive Sleep Apnea (OSA) testing and short-term 30-to-90-day conditional cards.',
-    recommendedProgramName: 'Light DB In-Cab Anywhere — Day 1: Full-Body Metabolic Burn',
+    highRiskClearanceRequired: false,
+    recommendedProgramName: 'Light DB In-Cab Anywhere — Day 1: Full-Body Metabolic Conditioning Routine',
     recommendedTab: 'light-db',
     recommendedTrainingDay: LIGHT_DB_DAYS[0],
     secondaryTab: 'hos-recovery',
-    secondaryLabel: 'Open HOS Sleep & Apnea Recovery',
-    turnaroundDays: '30-Day Metabolic Fat-Loss & Airway Protocol',
+    secondaryLabel: 'Open HOS Sleeper Berth Recovery',
+    turnaroundDays: '30-DAY METABOLIC CONDITIONING & WEIGHT MANAGEMENT PLAN',
     tacticalExplanation:
-      'Combining daily high-density dumbbell circuits with high-protein Cab-Galley cooking strips visceral trunk fat and neck fluid retention while improving overnight sleeper-berth oxygen saturation.',
+      'Combining regular dumbbell conditioning circuits with high-protein Cab-Galley cooking and daily step targets supports sustainable weight management, core stamina, and long-haul vitality.',
+    complianceSafetyNote:
+      'Keep using your CPAP as prescribed—weight loss supports long-term health but does not automatically waive FMCSA sleep apnea compliance.',
     dailyActionChecklist: [
       {
         id: 'osa-1',
-        label: 'Complete 25-Min Light DB Metabolic Circuit 4x/Week',
-        detail: 'Elevates resting metabolic burn without requiring a commercial gym.'
+        label: 'Complete 25-Min Light DB Conditioning Routine 4x/Week',
+        detail: 'Builds full-body muscular endurance and supports daily calorie expenditure right from your cab or rest stop.'
       },
       {
         id: 'osa-2',
-        label: 'Maintain 500-Calorie Clean Deficit via 12V Cab-Galley Meals',
-        detail: 'High-protein, low-sodium meals drop water retention around the neck and midsection rapidly.'
+        label: 'Prioritize High-Protein, Whole-Food 12V Cab-Galley Meals',
+        detail: 'Cooking whole proteins and vegetables in the cab helps manage daily calorie intake and reduce excess sodium.'
       },
       {
         id: 'osa-3',
-        label: 'Elevate Sleeper Bunk Head 15° & Side-Sleep Position',
-        detail: 'Prevents airway collapse during your 10-hour HOS sleeper reset (log CPAP compliance >4 hrs/night if prescribed).'
+        label: 'Follow Prescribed CPAP Therapy & Elevate Sleeper Bunk Pillow',
+        detail: 'Maintain your required nightly CPAP usage hours for your medical examiner while optimizing sleeper berth comfort.'
       },
       {
         id: 'osa-4',
-        label: 'Hit 8,000+ Steps via Dock Door Drills & Rest Area Laps',
-        detail: 'Consistent daily non-exercise movement accelerates waist and neck circumference reduction.'
+        label: 'Hit 7,500–8,000+ Daily Steps via Dock Door Drills & Rest Area Laps',
+        detail: 'Consistent daily walking across rest stops and staging lots supports steady, sustainable body-composition progress.'
       }
     ]
   },
   {
     id: 'back-mobility-lifting',
     title: 'Back, Spine, Joint Mobility, or Grip / Lifting Screen',
-    fmcsaThreshold: 'Restricted Range of Motion, Herniated Disc Flare, or Weak Grip/Climb Clearance',
+    fmcsaThreshold:
+      'Postural Stiffness, Core Stability & Grip/Climb Strength • Low-impact decompression and functional mobility (requires doctor clearance for acute disc injuries).',
     shortBadge: 'BACK / SPINE / MOBILITY',
-    problemSummary: 'Whole-body road vibration compresses lumbar discs, locks hip flexors, and weakens shoulder/grip stability needed for 3-point cab entry.',
-    recommendedProgramName: 'Flatbed Ready OTR — Day 1: Posterior Chain & Lumbar Armor (or Rest Stop Day 3)',
+    highRiskClearanceRequired: true,
+    recommendedProgramName: 'Flatbed Ready OTR — Day 1: Posterior Chain & Core Conditioning Plan (or Rest Stop Day 3)',
     recommendedTab: 'flatbed-ready',
     recommendedTrainingDay: FLATBED_READY_DAYS[0],
     secondaryTab: 'rest-stop',
     secondaryLabel: 'Open Rest Stop Mobility & Core Split',
-    turnaroundDays: '14-Day Spine Decompression & Grip Rebuild',
+    turnaroundDays: '14-DAY MOBILITY, CORE & GRIP CONDITIONING PLAN',
     tacticalExplanation:
-      'Targeted hip-flexor opening, glute activation, and grab-rail dead-hangs restore lumbar disc space, eliminate sciatic nerve pinch, and rebuild ironclad 3-point cab climbing strength.',
+      'Gentle hip-flexor opening, glute activation, and controlled grab-rail holds help relieve road stiffness, support core stability, and build functional strength for 3-point cab entry and cargo handling.',
     dailyActionChecklist: [
       {
         id: 'msk-1',
-        label: 'Perform Cab-Step Hip Flexor Stretch & Lumbar Decompression Every Stop',
-        detail: 'Releases psoas tension pulling on your L4-L5 and L5-S1 vertebrae.'
+        label: '5-Minute Cab Thoracic & Hip Decompression Every Stop',
+        detail: 'Gently opens tight hip flexors and upper-back posture after hours in the air-ride seat.'
       },
       {
         id: 'msk-2',
-        label: 'Run Posterior Chain & Core Bracing Routine 3x/Week',
-        detail: 'Strengthens glutes, hamstrings, and transverse abdominis to act as a natural weight belt.'
+        label: 'Run Low-Impact Posterior Chain & Core Stability Routine 3x/Week',
+        detail: 'Builds supportive glute, hamstring, and abdominal endurance with controlled, pain-free range of motion.'
       },
       {
         id: 'msk-3',
         label: 'Practice Strict 3-Point Contact Cab Entry & Exit (Never Jump From Steps)',
-        detail: 'Jumping from the bottom cab step sends 5–7x bodyweight impact shock straight into your spine and knees.'
+        detail: 'Stepping down with 3 points of contact protects your knees, hips, and lower back from sudden landing impact.'
       },
       {
         id: 'msk-4',
-        label: '2-Minute Grab-Rail Carry / Isometric Grip Hold',
-        detail: 'Restores forearm and rotator cuff endurance for physical exam functional testing.'
+        label: '2-Minute Grab-Rail Isometric Grip & Shoulder Hold',
+        detail: 'Supports forearm, grip, and shoulder endurance for daily rig operation and functional movement.'
       }
     ]
   },
   {
     id: 'cardio-heart-rate',
     title: 'Resting Heart Rate / Cardiovascular Conditioning',
-    fmcsaThreshold: 'Elevated Resting Pulse (>100 BPM), Shortness of Breath, or Cardiac Clearance Hold',
+    fmcsaThreshold:
+      'Elevated Resting Pulse or Conditioning Flag • Gradual aerobic base building and recovery breathing (requires physician clearance if on a cardiac hold).',
     shortBadge: 'HEART RATE / CARDIO',
-    problemSummary: 'Deconditioning, dehydration, and poor sleep keep resting heart rate elevated and slow pulse recovery after climbing into the exam room.',
-    recommendedProgramName: 'Road Warrior 3-Day Gym Plan — Day 3: Lower Body & Conditioning Engine',
+    highRiskClearanceRequired: true,
+    recommendedProgramName: 'Road Warrior 3-Day Gym Plan — Day 3: Lower Body & Aerobic Conditioning Routine',
     recommendedTab: 'road-warrior',
     recommendedTrainingDay: ROAD_WARRIOR_DAYS[2] || ROAD_WARRIOR_DAYS[0],
     secondaryTab: 'hydration',
-    secondaryLabel: 'Open Hydration & Plasma Volume Calculator',
-    turnaroundDays: '14–21 Day Aerobic Conditioning Rebuild',
+    secondaryLabel: 'Open Hydration & Stop Timing Calculator',
+    turnaroundDays: '14–21 DAY AEROBIC BASE & HYDRATION CONDITIONING PLAN',
     tacticalExplanation:
-      'Dehydration shrinks blood plasma volume, forcing your heart to beat 10–15 BPM faster. Optimal electrolyte hydration plus steady Zone-2 aerobic work restores stroke volume and calms resting pulse.',
+      "Steady hydration combined with gradual, conversational-pace walking or cycling supports cardiovascular endurance and overall recovery stamina alongside your physician's guidance.",
     dailyActionChecklist: [
       {
         id: 'hr-1',
-        label: '20 Minutes Steady Zone-2 Brisk Walking or Gym Cardio 4x/Week',
-        detail: 'Builds cardiac stroke volume so your heart pumps more blood with fewer beats per minute.'
+        label: '20 Minutes Conversational-Pace (Zone-2) Brisk Walking or Cardio 4x/Week',
+        detail: 'Gradually builds aerobic endurance at a steady, comfortable pace where you can still speak in full sentences.'
       },
       {
         id: 'hr-2',
-        label: 'Hit Full Daily Water & Electrolyte Target in Hydration Calculator',
-        detail: 'Restores blood plasma volume to immediately lower resting heart rate.'
+        label: 'Hit Daily Water & Electrolyte Target in Hydration Calculator',
+        detail: 'Staying properly hydrated throughout your shift supports healthy circulation and reduces road fatigue.'
       },
       {
         id: 'hr-3',
-        label: 'Zero Nicotine / Vaping / Stimulants Morning of Your DOT Re-Test',
-        detail: 'Nicotine constricts arteries and spikes heart rate by 12–20 BPM within minutes.'
+        label: 'Skip Pre-Exam Energy Drinks, Excess Caffeine, & Nicotine',
+        detail: 'Avoiding stimulants before your appointment helps ensure your resting pulse is measured in a calm baseline state.'
       }
     ]
   },
   {
     id: 'fatigue-vision-sleep',
     title: 'Fatigue, HOS Sleep Debt, or Alertness Flag',
-    fmcsaThreshold: 'Chronic Fatigue, Night Glare Strain, or Fragmented Sleeper Berth Recovery',
+    fmcsaThreshold:
+      'Off-Duty Recovery & Shift Energy • Light mobility and wind-down drills to support deeper sleeper-berth rest. Never substitute workouts for mandatory FMCSA Hours of Service rest.',
     shortBadge: 'FATIGUE / SLEEP DEBT',
-    problemSummary: 'Reefer vibration, irregular shift flips, and dehydration degrade cognitive reaction time, visual acuity, and blood pressure.',
-    recommendedProgramName: 'Rest Stop Protocol — Day 3: Mobility, Core & Nervous System Reset',
+    highRiskClearanceRequired: false,
+    recommendedProgramName: 'Targeted Conditioning Plan — Day 3: Light Mobility & Post-Shift Wind-Down Routine',
     recommendedTab: 'rest-stop',
     recommendedTrainingDay: PROTOCOL_DAYS[2] || PROTOCOL_DAYS[0],
     secondaryTab: 'hos-recovery',
     secondaryLabel: 'Open HOS Sleep & Vibration Recovery Planner',
-    turnaroundDays: '7–14 Day Nervous System & Sleep Reset',
+    turnaroundDays: '7–14 DAY OFF-DUTY WIND-DOWN & MOBILITY PLAN',
     tacticalExplanation:
-      'Structured post-shift decompression down-regulates road adrenaline so you enter deep slow-wave sleep faster during your 10-hour HOS break.',
+      'Light post-shift stretching and nasal breathing drills help release physical road tension after long driving blocks so you can transition smoothly into your 10-hour off-duty sleeper berth rest.',
+    complianceSafetyNote:
+      'If you are experiencing acute drowsiness, pull over and take full off-duty rest in compliance with FMCSA HOS regulations.',
     dailyActionChecklist: [
       {
         id: 'fat-1',
-        label: 'Run 15-Minute Post-Shift Mobility & Decompression Before Bunk',
-        detail: 'Clears cortisol and neck tension so you fall asleep 25 minutes faster.'
+        label: '10-Minute Post-Shift Neck, Shoulder & Hip Wind-Down Before Bunk',
+        detail: 'Releases upper-body steering tension to help you unwind before going off duty.'
       },
       {
         id: 'fat-2',
-        label: 'Blackout Sleeper Curtains + White Noise Buffer Against Lot Vibration',
-        detail: 'Protects REM and deep sleep cycles from adjacent reefer and APU cycling.'
+        label: 'Use Blackout Sleeper Curtains & White Noise Buffer Against Lot Vibration',
+        detail: 'Helps shield your sleeper berth from adjacent reefer noise and terminal lighting during your 10-hour break.'
       },
       {
         id: 'fat-3',
-        label: 'Schedule DOT Re-Exam After a Full 10-Hour Reset (Never Post-Shift)',
-        detail: 'Testing right after an 11-hour driving shift guarantees worse BP, pulse, and vision scores.'
+        label: 'Schedule Physical Exams After a Full 10-Hour Off-Duty Reset',
+        detail: 'Arriving well-rested after a full off-duty break supports optimal focus and baseline vitals.'
       }
     ]
   }
@@ -296,12 +311,17 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
     }
   });
 
+  // Medical clearance checkbox state for high-risk flags (defaults to unchecked)
+  const [hasConfirmedMedicalClearance, setHasConfirmedMedicalClearance] = useState<boolean>(false);
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
       setAssessment(saved ? (JSON.parse(saved) as DotPhysicalAssessment) : null);
+      setHasConfirmedMedicalClearance(false);
     } catch {
       setAssessment(null);
+      setHasConfirmedMedicalClearance(false);
     }
   }, [storageKey]);
 
@@ -370,6 +390,11 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
       ? assessment.failureReasons.filter((id) => id !== reasonId)
       : [...assessment.failureReasons, reasonId];
 
+    // If a newly added reason is high-risk, require fresh confirmation if not already checked
+    if (!exists && HIGH_RISK_FLAG_IDS.includes(reasonId)) {
+      setHasConfirmedMedicalClearance(false);
+    }
+
     saveAssessment({
       ...assessment,
       result: 'fail',
@@ -405,6 +430,13 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
     assessment?.failureReasons.includes(cfg.id)
   );
 
+  // Check if any selected flag is one of the 4 high-risk medical categories
+  const requiresHighRiskMedicalClearance = selectedFailureConfigs.some((cfg) =>
+    HIGH_RISK_FLAG_IDS.includes(cfg.id)
+  );
+  const isStep3LockedByClearance =
+    requiresHighRiskMedicalClearance && !hasConfirmedMedicalClearance;
+
   // Calculate checklist completion percentage for Failed turnaround
   const totalChecklistItems = selectedFailureConfigs.reduce(
     (sum, cfg) => sum + cfg.dailyActionChecklist.length,
@@ -432,7 +464,7 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-0.5 rounded bg-[#FF6B00]/15 text-[#FF6B00] border border-[#FF6B00]/40 text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <Stethoscope className="w-3.5 h-3.5" />
-                <span>FMCSA DOT MEDICAL EXAMINER READINESS</span>
+                <span>DRIVER WELLNESS & DOT PHYSICAL READINESS</span>
               </span>
               {assessment?.result === 'pass' && (
                 <span className="px-2.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50 text-[11px] font-mono font-bold uppercase">
@@ -441,7 +473,7 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
               )}
               {assessment?.result === 'fail' && (
                 <span className="px-2.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/50 text-[11px] font-mono font-bold uppercase">
-                  STATUS: TURNAROUND PROTOCOL ACTIVE
+                  STATUS: TURNAROUND PLAN ACTIVE
                 </span>
               )}
             </div>
@@ -449,14 +481,20 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
               DOT Physical <span className="text-[#FF6B00]">Pass / Fail</span> Command Center
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 font-tactical max-w-3xl">
-              Your DOT Medical Examiner’s Certificate (MEC) is your livelihood. Select whether you <strong className="text-emerald-400">Passed</strong> or <strong className="text-amber-400">Failed / Received a Short-Term Conditional Card</strong> below to get your tailored recovery and training prescription.
+              Your DOT Medical Examiner’s Certificate (MEC) is your livelihood. Select whether you{' '}
+              <strong className="text-emerald-400">Passed</strong> or{' '}
+              <strong className="text-amber-400">Failed / Received a Short-Term Conditional Card</strong>{' '}
+              below to get your tailored recovery and training plan.
             </p>
           </div>
 
           {assessment && (
             <button
               type="button"
-              onClick={() => saveAssessment(null)}
+              onClick={() => {
+                saveAssessment(null);
+                setHasConfirmedMedicalClearance(false);
+              }}
               className="self-start lg:self-center px-3.5 py-2 rounded-xl bg-[#18202D] hover:bg-[#222D3F] border border-[#2C3A50] text-slate-300 hover:text-white text-xs font-tactical font-bold uppercase flex items-center gap-1.5 transition shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5 text-[#FF6B00]" />
@@ -508,7 +546,7 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-300 font-tactical leading-relaxed">
-              Log your passed DOT physical exam, lock in your 12-month or 24-month medical card renewal tracker, and get a low-stress road maintenance plan to stay effortlessly cleared.
+              Log your passed DOT physical exam, lock in your 12-month or 24-month medical card renewal tracker, and get a low-stress road maintenance plan to stay ready year-round.
             </p>
           </button>
 
@@ -573,10 +611,11 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
                   <span>CONGRATULATIONS, DRIVER! DOT MEDICAL CARD CLEARED</span>
                 </div>
                 <h3 className="text-2xl sm:text-3xl font-black font-heading uppercase text-white tracking-wide">
-                  Cleared for the Long Haul — Great Work{currentDriver?.name ? `, ${currentDriver.callsign || currentDriver.name}` : ''}!
+                  Cleared for the Long Haul — Great Work
+                  {currentDriver?.name ? `, ${currentDriver.callsign || currentDriver.name}` : ''}!
                 </h3>
                 <p className="text-sm text-slate-200 font-tactical max-w-3xl leading-relaxed">
-                  Passing your FMCSA DOT physical means your blood pressure, metabolic markers, vision, and musculoskeletal readiness are road-certified. Keep your momentum rolling with 2–3 short rig-side sessions a week so your next renewal is just as automatic.
+                  Passing your DOT physical means your cardiovascular, metabolic, and mobility readiness are road-certified. Keep your momentum rolling with 2–3 short rig-side conditioning sessions a week to support long-term health on the road.
                 </p>
 
                 {/* Certificate Length Selector */}
@@ -596,7 +635,11 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
                           : 'bg-[#16202C] text-slate-300 border-[#28364A] hover:border-emerald-500/50'
                       }`}
                     >
-                      {months === 24 ? '24-Month Standard Card' : months === 12 ? '12-Month Annual Card' : '6-Month Monitoring Card'}
+                      {months === 24
+                        ? '24-Month Standard Card'
+                        : months === 12
+                        ? '12-Month Annual Card'
+                        : '6-Month Monitoring Card'}
                     </button>
                   ))}
                 </div>
@@ -611,10 +654,10 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 </div>
                 <h4 className="text-base font-black font-heading uppercase text-white">
-                  Weekly Maintenance Protocol
+                  Weekly Maintenance Plan
                 </h4>
                 <p className="text-xs text-slate-400 font-tactical">
-                  Run the 4-Day Rest Stop Split or 5-Minute Dock Drills to keep blood pressure under 120/80 year-round.
+                  Run the 4-Day Rest Stop Split or 5-Minute Dock Drills to support healthy circulation and posture year-round.
                 </p>
                 <div className="space-y-2 pt-1">
                   <button
@@ -643,26 +686,26 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
             <div className="bg-[#11161F] border border-[#222C3C] rounded-2xl p-4 space-y-2">
               <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono font-bold uppercase">
                 <HeartPulse className="w-4 h-4" />
-                <span>1. VASCULAR SHIELD</span>
+                <span>1. VASCULAR WELLNESS</span>
               </div>
               <h4 className="text-sm font-black font-heading uppercase text-white">
-                Keep Blood Pressure Below 130/85
+                Daily Circulation & Sodium Awareness
               </h4>
               <p className="text-xs text-slate-400 font-tactical">
-                Walk 10 minutes after every 4-hour driving block and cap daily sodium at 2,000mg using Cab-Galley 12V meals.
+                Walk 10 minutes after driving blocks and aim for &lt;2,000mg daily sodium using Cab-Galley 12V meals.
               </p>
             </div>
 
             <div className="bg-[#11161F] border border-[#222C3C] rounded-2xl p-4 space-y-2">
               <div className="flex items-center gap-2 text-[#FF6B00] text-xs font-mono font-bold uppercase">
                 <Activity className="w-4 h-4" />
-                <span>2. LUMBAR & HIP ARMOR</span>
+                <span>2. LUMBAR & HIP MOBILITY</span>
               </div>
               <h4 className="text-sm font-black font-heading uppercase text-white">
                 Decompress After Every Shift
               </h4>
               <p className="text-xs text-slate-400 font-tactical">
-                2 minutes of cab-step hip flexor openers prevents air-ride seat sciatica and keeps your lower back pain-free.
+                5 minutes of cab-step thoracic and hip flexor openers helps relieve air-ride seat stiffness and supports lower-back comfort.
               </p>
             </div>
 
@@ -675,7 +718,7 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
                 Protect Your 10-Hour HOS Break
               </h4>
               <p className="text-xs text-slate-400 font-tactical">
-                Cut caffeine 6 hours before sleeper berth shutdown so your resting heart rate and morning energy stay sharp.
+                Cut caffeine 6 hours before sleeper berth shutdown to support deeper rest and steady morning energy.
               </p>
             </div>
           </div>
@@ -687,7 +730,7 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
       {/* ===================================================================== */}
       {assessment?.result === 'fail' && (
         <div className="space-y-6 animate-in fade-in duration-200">
-          {/* Step 2: Select Reason(s) Why the DOT Physical Was Failed */}
+          {/* Step 2: Select Reason(s) Why the DOT Physical Was Flagged */}
           <div className="bg-[#11161F] border border-[#222C3C] rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
@@ -738,7 +781,7 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
                         {reason.title}
                       </h4>
                     </div>
-                    <p className="text-[11px] font-mono text-slate-400">
+                    <p className="text-[11px] font-mono text-slate-400 leading-relaxed">
                       {reason.fmcsaThreshold}
                     </p>
                   </button>
@@ -747,12 +790,63 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
             </div>
           </div>
 
-          {/* Step 3: Recommended Turnaround Routines & Action Checklists for Each Selected Reason */}
-          <div className="space-y-5">
+          {/* Mandatory High-Risk Medical Clearance Gate (Displayed directly above Step 3 whenever any of the 4 high-risk flags is selected) */}
+          {requiresHighRiskMedicalClearance && (
+            <div
+              className={`rounded-2xl p-5 sm:p-6 border-2 transition-all shadow-xl ${
+                hasConfirmedMedicalClearance
+                  ? 'bg-[#121B24] border-emerald-500/70'
+                  : 'bg-gradient-to-r from-[#1E1215] via-[#17131A] to-[#121620] border-[#FF6B00]'
+              }`}
+            >
+              <div className="flex items-start gap-3.5">
+                <div
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${
+                    hasConfirmedMedicalClearance
+                      ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
+                      : 'bg-[#FF6B00]/20 border-[#FF6B00] text-[#FF6B00]'
+                  }`}
+                >
+                  <AlertTriangle className="w-6 h-6 stroke-[2.5]" />
+                </div>
+                <div className="space-y-3 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-base sm:text-lg font-black font-heading uppercase tracking-wide text-white">
+                      MEDICAL CLEARANCE REQUIRED
+                    </h4>
+                    <span
+                      className={`text-[10px] font-mono font-black px-2.5 py-0.5 rounded uppercase ${
+                        hasConfirmedMedicalClearance
+                          ? 'bg-emerald-500 text-[#07120C]'
+                          : 'bg-[#FF6B00] text-[#0A0D12]'
+                      }`}
+                    >
+                      {hasConfirmedMedicalClearance ? 'PHYSICIAN CLEARANCE CONFIRMED' : 'ACTION REQUIRED TO UNLOCK STEP 3'}
+                    </span>
+                  </div>
+
+                  <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#0D1117] border border-[#2B374B] hover:border-[#FF6B00] cursor-pointer transition select-none">
+                    <input
+                      type="checkbox"
+                      checked={hasConfirmedMedicalClearance}
+                      onChange={(e) => setHasConfirmedMedicalClearance(e.target.checked)}
+                      className="mt-1 w-4 h-4 accent-[#FF6B00] rounded cursor-pointer shrink-0"
+                    />
+                    <span className="text-xs sm:text-sm font-tactical text-slate-200 leading-relaxed">
+                      I confirm that I have been cleared by a licensed physician for physical exercise and nutrition changes, especially if I have active blood pressure ≥160/100, uncontrolled blood glucose, cardiac symptoms, or an acute disc injury.
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Custom DOT Turnaround Plan & Action Checklists */}
+          <div className="space-y-5 relative">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#141B27] border border-[#263449] rounded-2xl p-4">
               <div>
                 <span className="text-[10px] font-mono font-bold uppercase text-amber-400 block">
-                  STEP 3 • YOUR PRESCRIBED DOT TURNAROUND PROTOCOL
+                  STEP 3 • YOUR CUSTOM DOT TURNAROUND PLAN
                 </span>
                 <h3 className="text-base sm:text-lg font-black font-heading uppercase text-white">
                   Recommended Routines Based on Your Exam Flag ({selectedFailureConfigs.length})
@@ -775,111 +869,146 @@ export const DotPhysicalView: React.FC<DotPhysicalViewProps> = ({
               </div>
             </div>
 
-            {selectedFailureConfigs.map((cfg) => (
-              <div
-                key={cfg.id}
-                className="bg-[#11161F] border-2 border-[#FF6B00]/60 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xl"
-              >
-                {/* Header & Primary Recommended Routine Box */}
-                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5 pb-5 border-b border-[#1E2736]">
-                  <div className="space-y-2 max-w-2xl">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded bg-[#FF6B00] text-[#0A0D12] text-[10px] font-mono font-black uppercase">
-                        TARGET: {cfg.shortBadge}
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded bg-[#1A2332] text-amber-300 border border-amber-500/30 text-[10px] font-mono font-bold uppercase flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        <span>{cfg.turnaroundDays}</span>
-                      </span>
-                    </div>
-                    <h4 className="text-xl sm:text-2xl font-black font-heading uppercase text-white">
-                      {cfg.title} — Turnaround Plan
-                    </h4>
-                    <p className="text-xs sm:text-sm text-slate-300 font-tactical leading-relaxed">
-                      {cfg.tacticalExplanation}
-                    </p>
-                  </div>
-
-                  {/* Primary Routine Launch Card */}
-                  <div className="bg-[#161F2D] border border-[#FF6B00]/50 rounded-xl p-4 lg:w-96 shrink-0 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-black uppercase text-[#FF6B00] flex items-center gap-1">
-                        <Dumbbell className="w-3.5 h-3.5" />
-                        <span>PRESCRIBED WORKOUT ROUTINE</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-300 bg-[#0E141D] px-2 py-0.5 rounded">
-                        {cfg.recommendedTrainingDay.durationMinutes} MIN
-                      </span>
-                    </div>
-                    <h5 className="text-sm font-black font-heading uppercase text-white">
-                      {cfg.recommendedProgramName}
-                    </h5>
-                    <p className="text-[11px] text-slate-300 font-tactical">
-                      Focus: {cfg.recommendedTrainingDay.targetFocus} • {cfg.recommendedTrainingDay.exercises.length} exercises
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => onStartDayWorkout(cfg.recommendedTrainingDay)}
-                        className="flex-1 py-2.5 px-3.5 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] font-tactical font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5"
-                      >
-                        <span>Start Recommended Routine</span>
-                        <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onNavigateToTab(cfg.secondaryTab)}
-                        className="py-2.5 px-3 rounded-xl bg-[#0F1520] hover:bg-[#1B2536] text-slate-200 border border-[#2C3B52] font-tactical font-bold text-[11px] uppercase transition flex items-center justify-center gap-1"
-                      >
-                        <span>{cfg.secondaryLabel}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Actionable Daily Turnaround Checklist */}
-                <div className="space-y-2.5">
-                  <span className="text-[11px] font-mono font-bold uppercase text-slate-400 block">
-                    DAILY RE-TEST CHECKLIST (TAP TO CHECK OFF TODAY'S ACTIONS):
+            {/* Locked Overlay Banner if high-risk medical clearance is required but unchecked */}
+            {isStep3LockedByClearance && (
+              <div className="bg-[#131924] border border-[#FF6B00]/60 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs font-tactical text-amber-300">
+                <div className="flex items-center gap-2.5">
+                  <Lock className="w-4 h-4 text-[#FF6B00] shrink-0" />
+                  <span>
+                    Check the <strong>MEDICAL CLEARANCE REQUIRED</strong> box above to unlock your Step 3 routines and daily checklist.
                   </span>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                    {cfg.dailyActionChecklist.map((item) => {
-                      const isChecked = assessment.completedActionItems.includes(item.id);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => handleToggleChecklistItem(item.id)}
-                          className={`text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${
-                            isChecked
-                              ? 'bg-emerald-950/30 border-emerald-500/60 text-emerald-200'
-                              : 'bg-[#151C27] hover:bg-[#1A2331] border-[#232F42] text-slate-200'
-                          }`}
-                        >
-                          {isChecked ? (
-                            <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                          ) : (
-                            <Square className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                          )}
-                          <div className="space-y-1">
-                            <span
-                              className={`text-xs font-bold block ${
-                                isChecked ? 'line-through text-emerald-300' : 'text-white'
-                              }`}
-                            >
-                              {item.label}
-                            </span>
-                            <span className="text-[11px] text-slate-400 font-tactical block leading-snug">
-                              {item.detail}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
                 </div>
               </div>
-            ))}
+            )}
+
+            <div
+              className={`space-y-5 transition-all duration-200 ${
+                isStep3LockedByClearance
+                  ? 'blur-[3px] opacity-50 pointer-events-none select-none'
+                  : 'opacity-100'
+              }`}
+            >
+              {selectedFailureConfigs.map((cfg) => (
+                <div
+                  key={cfg.id}
+                  className="bg-[#11161F] border-2 border-[#FF6B00]/60 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xl"
+                >
+                  {/* Header & Primary Recommended Routine Box */}
+                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5 pb-5 border-b border-[#1E2736]">
+                    <div className="space-y-2.5 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded bg-[#FF6B00] text-[#0A0D12] text-[10px] font-mono font-black uppercase">
+                          TARGET: {cfg.shortBadge}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded bg-[#1A2332] text-amber-300 border border-amber-500/30 text-[10px] font-mono font-bold uppercase flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          <span>{cfg.turnaroundDays}</span>
+                        </span>
+                      </div>
+                      <h4 className="text-xl sm:text-2xl font-black font-heading uppercase text-white">
+                        {cfg.title} — Targeted Conditioning Plan
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-300 font-tactical leading-relaxed">
+                        {cfg.tacticalExplanation}
+                      </p>
+
+                      {cfg.complianceSafetyNote && (
+                        <div className="p-3 rounded-xl bg-[#161F2C] border border-amber-500/40 text-xs font-tactical text-amber-200 flex items-start gap-2.5">
+                          <AlertTriangle className="w-4 h-4 text-[#FF6B00] shrink-0 mt-0.5" />
+                          <span>{cfg.complianceSafetyNote}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Primary Routine Launch Card */}
+                    <div className="bg-[#161F2D] border border-[#FF6B00]/50 rounded-xl p-4 lg:w-96 shrink-0 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-mono font-black uppercase text-[#FF6B00] flex items-center gap-1">
+                          <Dumbbell className="w-3.5 h-3.5" />
+                          <span>RECOMMENDED WORKOUT ROUTINE</span>
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-300 bg-[#0E141D] px-2 py-0.5 rounded">
+                          {cfg.recommendedTrainingDay.durationMinutes} MIN
+                        </span>
+                      </div>
+                      <h5 className="text-sm font-black font-heading uppercase text-white">
+                        {cfg.recommendedProgramName}
+                      </h5>
+                      <p className="text-[11px] text-slate-300 font-tactical">
+                        Focus: {cfg.recommendedTrainingDay.targetFocus} • {cfg.recommendedTrainingDay.exercises.length} exercises
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={isStep3LockedByClearance}
+                          onClick={() => onStartDayWorkout(cfg.recommendedTrainingDay)}
+                          className="flex-1 py-2.5 px-3.5 rounded-xl bg-[#FF6B00] hover:bg-[#FF8526] text-[#0A0D12] font-tactical font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+                        >
+                          <span>Start Recommended Routine</span>
+                          <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isStep3LockedByClearance}
+                          onClick={() => onNavigateToTab(cfg.secondaryTab)}
+                          className="py-2.5 px-3 rounded-xl bg-[#0F1520] hover:bg-[#1B2536] text-slate-200 border border-[#2C3B52] font-tactical font-bold text-[11px] uppercase transition flex items-center justify-center gap-1 disabled:opacity-50"
+                        >
+                          <span>{cfg.secondaryLabel}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actionable Daily Turnaround Checklist */}
+                  <div className="space-y-2.5">
+                    <span className="text-[11px] font-mono font-bold uppercase text-slate-400 block">
+                      DAILY RE-TEST CHECKLIST (TAP TO CHECK OFF TODAY'S ACTIONS):
+                    </span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {cfg.dailyActionChecklist.map((item) => {
+                        const isChecked = assessment.completedActionItems.includes(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            disabled={isStep3LockedByClearance}
+                            onClick={() => handleToggleChecklistItem(item.id)}
+                            className={`text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${
+                              isChecked
+                                ? 'bg-emerald-950/30 border-emerald-500/60 text-emerald-200'
+                                : 'bg-[#151C27] hover:bg-[#1A2331] border-[#232F42] text-slate-200'
+                            }`}
+                          >
+                            {isChecked ? (
+                              <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                            ) : (
+                              <Square className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+                            )}
+                            <div className="space-y-1">
+                              <span
+                                className={`text-xs font-bold block ${
+                                  isChecked ? 'line-through text-emerald-300' : 'text-white'
+                                }`}
+                              >
+                                {item.label}
+                              </span>
+                              <span className="text-[11px] text-slate-400 font-tactical block leading-snug">
+                                {item.detail}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Permanent Compliance Disclaimer Footer at the very bottom of Step 3 */}
+            <div className="bg-[#0E131B] border border-[#243042] rounded-xl p-4 text-xs font-tactical text-slate-400 leading-relaxed">
+              DISCLAIMER: Linehaul Strong provides general fitness, mobility, and nutrition education—not medical advice, diagnosis, or treatment. This app is not affiliated with, endorsed by, or certified by the U.S. Department of Transportation (DOT) or FMCSA. Completing routines in this app does not guarantee medical certification. Always consult your primary care physician and Certified Medical Examiner (CME) before beginning any new exercise or nutrition program.
+            </div>
           </div>
         </div>
       )}
