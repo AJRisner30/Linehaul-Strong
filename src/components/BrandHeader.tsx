@@ -176,9 +176,9 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
             className="flex items-center gap-3 cursor-pointer shrink-0 group"
             onClick={() => onTabChange('rest-stop')}
           >
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-b from-[#1A202A] to-[#0A0C0F] border-2 border-[#FF6B00] p-1 shadow-md shadow-[#FF6B00]/20 flex items-center justify-center transition-transform group-hover:scale-105">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-b from-[#1A202A] to-[#0A0C0F] border-2 border-[#FF6B00] p-0.5 shadow-md shadow-[#FF6B00]/20 flex items-center justify-center transition-transform group-hover:scale-105">
               <img
-                src="/icon.svg"
+                src="/assets/aistudio/Gemini_Generated_Image_d5eb3d258e765c3b_19c48558.png"
                 alt="Linehaul Strong"
                 className="w-full h-full object-contain"
                 referrerPolicy="no-referrer"

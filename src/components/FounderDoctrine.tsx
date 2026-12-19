@@ -13,13 +13,13 @@ export const FounderDoctrine: React.FC<FounderDoctrineProps> = ({ onOpenContact 
       <div className="bg-[#12161D] border-2 border-[#202734] rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
         {/* Background Badge Watermark */}
         <div className="absolute -right-10 -bottom-10 w-72 h-72 opacity-10 pointer-events-none">
-          <img src="/icon.svg" alt="Linehaul Strong Semi-Truck Shield" className="w-full h-full object-contain" referrerPolicy="no-referrer" />
+          <img src="/assets/aistudio/Gemini_Generated_Image_d5eb3d258e765c3b_19c48558.png" alt="Linehaul Strong Semi-Truck Shield" className="w-full h-full object-contain" referrerPolicy="no-referrer" />
         </div>
 
         <div className="flex flex-col md:flex-row items-start md:items-center gap-6 relative z-10">
           <div className="relative">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-[#1E2532] to-[#0D1015] border-2 border-[#FF6B00] p-1.5 shadow-xl shadow-[#FF6B00]/25 flex items-center justify-center">
-              <img src="/icon.svg" alt="Linehaul Strong" className="w-full h-full object-contain drop-shadow" referrerPolicy="no-referrer" />
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-[#1E2532] to-[#0D1015] border-2 border-[#FF6B00] p-1 shadow-xl shadow-[#FF6B00]/25 flex items-center justify-center">
+              <img src="/assets/aistudio/Gemini_Generated_Image_d5eb3d258e765c3b_19c48558.png" alt="Linehaul Strong" className="w-full h-full object-contain drop-shadow" referrerPolicy="no-referrer" />
             </div>
             <div className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded bg-[#FF6B00] text-[#0D0F12] text-[10px] font-tactical font-black uppercase shadow">
               FOUNDER

@@ -127,7 +127,7 @@ export async function triggerNotification(title: string, options: NotificationOp
 
   const defaultOptions: NotificationOptions & { renotify?: boolean } = {
     icon: '/pwa-192x192.png',
-    badge: '/icon.svg',
+    badge: '/pwa-192x192.png',
     tag: 'linehaul-strong-reminder',
     renotify: true,
     requireInteraction: false,

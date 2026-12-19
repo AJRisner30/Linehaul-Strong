@@ -116,9 +116,9 @@ export function DriverAuthModal({ isOpen, onSuccess, onClose, initialMode = 'sig
 
         {/* Top Header */}
         <div className="bg-gradient-to-r from-[#171E2B] via-[#121721] to-[#171E2B] border-b border-[#232B3B] p-5 sm:p-6 text-center">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#0C0F14] border-2 border-[#FF6B00] p-1.5 shadow-xl shadow-[#FF6B00]/25 flex items-center justify-center mb-3">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#0C0F14] border-2 border-[#FF6B00] p-1 shadow-xl shadow-[#FF6B00]/25 flex items-center justify-center mb-3">
             <img
-              src="/icon.svg"
+              src="/assets/aistudio/Gemini_Generated_Image_d5eb3d258e765c3b_19c48558.png"
               alt="Linehaul Strong"
               className="w-full h-full object-contain"
               referrerPolicy="no-referrer"

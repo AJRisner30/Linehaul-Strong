@@ -892,8 +892,8 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-[#171D27]">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-b from-[#1C222D] to-[#0A0D12] border border-[#FF6B00]/70 p-1 flex items-center justify-center shadow-md shadow-[#FF6B00]/20">
-                <img src="/icon.svg" alt="Linehaul Strong" className="w-full h-full object-contain" referrerPolicy="no-referrer" />
+              <div className="w-13 h-13 rounded-xl bg-gradient-to-b from-[#1C222D] to-[#0A0D12] border border-[#FF6B00]/70 p-0.5 flex items-center justify-center shadow-md shadow-[#FF6B00]/20">
+                <img src="/assets/aistudio/Gemini_Generated_Image_d5eb3d258e765c3b_19c48558.png" alt="Linehaul Strong" className="w-full h-full object-contain" referrerPolicy="no-referrer" />
               </div>
               <div>
                 <span className="font-heading font-black text-white uppercase tracking-wider text-base">
