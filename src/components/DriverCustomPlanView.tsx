@@ -459,6 +459,7 @@ export const DriverCustomPlanView: React.FC<DriverCustomPlanViewProps> = ({
                                 targetSets={adjusted.sets}
                                 loggedSets={exLoggedSets}
                                 allRoutineExercises={dayTargets}
+                                targetRpe={adjusted.targetRpe}
                               />
 
                               {/* Quick Specs Strip */}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Pause, RotateCcw, CheckCircle2, ChevronRight, ChevronLeft, ShieldCheck, AlertCircle, Volume2, VolumeX, X } from 'lucide-react';
+import { Play, Pause, Check, CheckCircle2, ChevronRight, ChevronLeft, ShieldCheck, AlertCircle, Volume2, VolumeX, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { TrainingDay, Exercise, WorkoutLogEntry } from '../types';
 import { 
@@ -10,9 +10,17 @@ import {
 import {
   getSetProgressStore,
   setExerciseLoggedSets,
+  setExerciseSetRpe,
+  getDayLoggedSetEfforts,
   markAllRoutineSetsComplete,
   SvgProgressTrack
 } from '../lib/setProgress';
+import {
+  EffortBadge,
+  EffortLegendButton,
+  SetEffortPill,
+  getEffortProgressionGuidance
+} from '../lib/effortScale';
 
 interface WorkoutRunnerProps {
   day: TrainingDay;
@@ -35,6 +43,11 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
     const existing = getSetProgressStore()[day.id]?.exercises;
     return existing ? { ...existing } : {};
   });
+  // Internal numeric RPE per exercise -> setNumber (hidden from UI)
+  const [setRpeMap, setSetRpeMap] = useState<Record<string, Record<number, number>>>(() => {
+    const existing = getSetProgressStore()[day.id]?.setRpes;
+    return existing ? { ...existing } : {};
+  });
   const [elapsedTotalSec, setElapsedTotalSec] = useState(0);
   const [difficultyMap, setDifficultyMap] = useState<Record<string, ExerciseDifficultyLevel>>({});
 
@@ -45,11 +58,30 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
 
   const routineTargets = day.exercises.map((ex) => {
     const diff = difficultyMap[ex.id] || 'Intermediate (As listed)';
+    const adj = getAdjustedExercise(ex, diff);
     return {
       id: ex.id,
-      targetSets: getAdjustedExercise(ex, diff).sets
+      name: ex.name,
+      targetSets: adj.sets,
+      targetRpe: adj.targetRpe
     };
   });
+
+  const getSetNumericRpe = (exId: string, setNum: number, fallbackRpe: number): number => {
+    const saved = setRpeMap[exId]?.[setNum];
+    return typeof saved === 'number' && Number.isFinite(saved) ? saved : fallbackRpe;
+  };
+
+  const handleSetEffortChange = (exId: string, setNum: number, numericRpe: number) => {
+    setSetRpeMap((prev) => ({
+      ...prev,
+      [exId]: {
+        ...(prev[exId] || {}),
+        [setNum]: numericRpe
+      }
+    }));
+    setExerciseSetRpe(day.id, exId, setNum, numericRpe);
+  };
 
   const totalRoutineSets = routineTargets.reduce((acc, item) => acc + Math.max(1, item.targetSets), 0);
   const totalLoggedSets = routineTargets.reduce((acc, item) => {
@@ -121,17 +153,21 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
     };
   }, [isResting, isPaused, restTimeRemaining]);
 
-  const handleCompleteSet = () => {
+  const handleCompleteSet = (overrideSetNum?: number) => {
     playBeep(880, 150);
-    const newCount = Math.max(currentSet, (completedExercises[baseExercise.id] || 0) + 1);
+    const targetSetNum = overrideSetNum ?? currentSet;
+    const newCount = Math.max(targetSetNum, (completedExercises[baseExercise.id] || 0) + 1);
+    const chosenRpe = getSetNumericRpe(baseExercise.id, targetSetNum, currentAdjusted.targetRpe);
+
     setCompletedExercises({
       ...completedExercises,
       [baseExercise.id]: newCount
     });
     setExerciseLoggedSets(day.id, baseExercise.id, newCount);
+    setExerciseSetRpe(day.id, baseExercise.id, targetSetNum, chosenRpe);
 
-    if (currentSet < currentAdjusted.sets) {
-      setCurrentSet((s) => s + 1);
+    if (targetSetNum < currentAdjusted.sets) {
+      setCurrentSet(targetSetNum + 1);
       if (currentAdjusted.restSeconds > 0) {
         setIsResting(true);
         setRestTimeRemaining(currentAdjusted.restSeconds);
@@ -163,6 +199,7 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
 
     const durationMin = Math.max(1, Math.round(elapsedTotalSec / 60));
     const estimatedCals = Math.round(durationMin * 8.5);
+    const { setEfforts, averageRpe } = getDayLoggedSetEfforts(day.id, routineTargets);
 
     const isCustomCoachingDay = day.id.startsWith('custom') || day.subtitle?.toLowerCase().includes('custom');
     const isRoadWarriorDay = day.id.startsWith('rw') || day.subtitle?.toLowerCase().includes('road warrior') || day.subtitle?.toLowerCase().includes('planet fitness');
@@ -193,6 +230,8 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
       title: `${day.title} (Day ${day.dayNumber})`,
       durationMinutes: durationMin,
       caloriesBurned: estimatedCals,
+      averageRpe,
+      setEfforts: setEfforts.length > 0 ? setEfforts : undefined,
       notes: logNote
     };
 
@@ -227,6 +266,10 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#181D26] border border-[#252E3C] text-[10px] font-tactical font-bold uppercase text-slate-300">
+              <span>EFFORT</span>
+              <EffortLegendButton align="right" />
+            </div>
             <button
               onClick={() => setSoundEnabled(!soundEnabled)}
               className="p-2 rounded-lg bg-[#181D26] text-[#CBD5E1] hover:text-white border border-[#252E3C]"
@@ -303,7 +346,7 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
         ) : (
           <div className="space-y-4">
             {/* Rig Anchor & Exercise Title Card */}
-            <div className="bg-[#12151B] border border-[#222936] rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
+            <div className="bg-[#12151B] border border-[#222936] rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-visible">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C222C] pb-3 mb-4">
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-1 rounded bg-[#FF6B00]/15 text-[#FF6B00] border border-[#FF6B00]/30 text-xs font-tactical font-bold uppercase">
@@ -348,43 +391,124 @@ export const WorkoutRunner: React.FC<WorkoutRunnerProps> = ({
                 </div>
               </div>
 
-              {/* Set Progress Pills */}
-              <div className="flex items-center gap-2 mt-4">
-                {Array.from({ length: currentAdjusted.sets }).map((_, idx) => {
-                  const setNum = idx + 1;
-                  const isDone = setNum < currentSet;
-                  const isCurrent = setNum === currentSet;
-                  return (
-                    <div
-                      key={setNum}
-                      className={`flex-1 py-2 rounded-lg text-center font-tactical text-xs font-bold uppercase transition border ${
-                        isDone
-                          ? 'bg-emerald-950/60 text-emerald-400 border-emerald-600/60'
-                          : isCurrent
-                          ? 'bg-[#FF6B00] text-[#0D0F12] border-[#FF6B00] shadow-md shadow-[#FF6B00]/30'
-                          : 'bg-[#181E26] text-slate-500 border-[#26303D]'
-                      }`}
-                    >
-                      Set {setNum}
-                    </div>
-                  );
-                })}
+              {/* Compact Per-Set Active Logger with Selectable 4-Tier Effort Pills */}
+              <div className="mt-4 bg-[#0B0E14] rounded-xl border border-[#1E2636] overflow-visible">
+                {/* Column Header Row */}
+                <div className="grid grid-cols-[64px_1fr_auto_auto] items-center gap-2 px-3 py-2 border-b border-[#1A2230] text-[10px] font-tactical font-black uppercase tracking-wider text-slate-400">
+                  <span>SET</span>
+                  <span>TARGET</span>
+                  <span className="inline-flex items-center justify-end gap-1">
+                    <span>EFFORT</span>
+                    <EffortLegendButton align="right" />
+                  </span>
+                  <span className="w-16 text-right">LOG</span>
+                </div>
+
+                {/* Tight, Thumb-Friendly Set Rows */}
+                <div className="divide-y divide-[#161D29]">
+                  {Array.from({ length: currentAdjusted.sets }).map((_, idx) => {
+                    const setNum = idx + 1;
+                    const loggedForEx = completedExercises[baseExercise.id] || 0;
+                    const isDone = setNum <= loggedForEx || setNum < currentSet;
+                    const isCurrent = setNum === currentSet && !isDone;
+                    const isTopSet = setNum === currentAdjusted.sets;
+                    const setNumericRpe = getSetNumericRpe(
+                      baseExercise.id,
+                      setNum,
+                      currentAdjusted.targetRpe
+                    );
+
+                    return (
+                      <div
+                        key={setNum}
+                        className={`grid grid-cols-[64px_1fr_auto_auto] items-center gap-2 px-3 py-2 transition ${
+                          isCurrent
+                            ? 'bg-[#FF6B00]/10'
+                            : isDone
+                            ? 'bg-emerald-950/20'
+                            : 'bg-transparent'
+                        }`}
+                      >
+                        <span
+                          className={`font-tactical text-xs font-black uppercase ${
+                            isDone
+                              ? 'text-emerald-400'
+                              : isCurrent
+                              ? 'text-[#FF6B00]'
+                              : 'text-slate-400'
+                          }`}
+                        >
+                          Set {setNum}
+                        </span>
+
+                        <span className="text-xs font-tactical font-bold text-slate-200 truncate">
+                          {currentAdjusted.repsOrDuration}
+                        </span>
+
+                        <SetEffortPill
+                          currentRpe={setNumericRpe}
+                          isTopSet={isTopSet}
+                          align="right"
+                          onSelect={(numericRpe) =>
+                            handleSetEffortChange(baseExercise.id, setNum, numericRpe)
+                          }
+                        />
+
+                        <div className="w-16 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => handleCompleteSet(setNum)}
+                            className={`px-2 py-1 rounded-md font-tactical text-[10px] font-black uppercase tracking-wider border transition flex items-center gap-1 ${
+                              isDone
+                                ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/60'
+                                : isCurrent
+                                ? 'bg-[#FF6B00] text-[#0D0F12] border-[#FF6B00] shadow-sm shadow-[#FF6B00]/30'
+                                : 'bg-[#161D28] text-slate-400 border-[#263143] hover:text-white hover:border-[#FF6B00]/60'
+                            }`}
+                          >
+                            {isDone ? (
+                              <>
+                                <Check className="w-3 h-3 stroke-[3]" />
+                                <span>DONE</span>
+                              </>
+                            ) : (
+                              <span>LOG</span>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Rep Target Callout */}
-              <div className="mt-5 p-4 rounded-xl bg-[#161B23] border border-[#263140] flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-tactical text-slate-400 uppercase tracking-wider block">
-                    TARGET VOLUME FOR SET {currentSet}
-                  </span>
-                  <span className="text-xl sm:text-2xl font-black text-[#FF6B00] font-tactical">
+              {/* Active Set Action & Plain-English Progression Guidance */}
+              <div className="mt-4 p-4 rounded-xl bg-[#161B23] border border-[#263140] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-tactical text-slate-400 uppercase tracking-wider">
+                      SET {currentSet} TARGET:
+                    </span>
+                    <EffortBadge
+                      rpe={getSetNumericRpe(baseExercise.id, currentSet, currentAdjusted.targetRpe)}
+                    />
+                  </div>
+                  <span className="text-xl sm:text-2xl font-black text-[#FF6B00] font-tactical block leading-tight">
                     {currentAdjusted.repsOrDuration}
+                  </span>
+                  <span className="text-[11px] text-slate-400 font-tactical block">
+                    {
+                      getEffortProgressionGuidance(
+                        currentAdjusted.targetRpe,
+                        getSetNumericRpe(baseExercise.id, currentSet, currentAdjusted.targetRpe)
+                      ).message
+                    }
                   </span>
                 </div>
                 <button
                   id="complete-set-btn"
-                  onClick={handleCompleteSet}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#FF8526] hover:from-[#FF7A1A] hover:to-[#FF9440] text-[#0D0F12] font-black uppercase text-sm tracking-wider flex items-center gap-2 shadow-lg shadow-[#FF6B00]/25 active:scale-95 transition"
+                  onClick={() => handleCompleteSet(currentSet)}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#FF8526] hover:from-[#FF7A1A] hover:to-[#FF9440] text-[#0D0F12] font-black uppercase text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-[#FF6B00]/25 active:scale-95 transition shrink-0"
                 >
                   <CheckCircle2 className="w-5 h-5 text-[#0D0F12]" />
                   <span>Log Set {currentSet}</span>

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { CheckCircle2, RotateCcw, Check, Layers } from 'lucide-react';
+import { LoggedSetEffort } from '../types';
+import { EffortLegendButton, SetEffortPill } from './effortScale';
 
 const SET_PROGRESS_STORAGE_KEY = 'linehaul_daily_set_progress_v1';
 const SET_PROGRESS_EVENT = 'linehaul-set-progress-updated';
@@ -7,6 +9,8 @@ const SET_PROGRESS_EVENT = 'linehaul-set-progress-updated';
 export interface DaySetRecord {
   updatedAt: string;
   exercises: Record<string, number>;
+  /** Internal numeric RPE values per exercise & set number (hidden from UI) */
+  setRpes?: Record<string, Record<number, number>>;
 }
 
 export type DaySetProgressMap = Record<string, DaySetRecord>;
@@ -66,9 +70,11 @@ export function setExerciseLoggedSets(
   const store = getSetProgressStore();
   const currentDay = store[dayId] || {
     updatedAt: new Date().toISOString(),
-    exercises: {}
+    exercises: {},
+    setRpes: {}
   };
   store[dayId] = {
+    ...currentDay,
     updatedAt: new Date().toISOString(),
     exercises: {
       ...currentDay.exercises,
@@ -76,6 +82,83 @@ export function setExerciseLoggedSets(
     }
   };
   saveSetProgressStore(store);
+}
+
+export function setExerciseSetRpe(
+  dayId: string,
+  exerciseId: string,
+  setNumber: number,
+  numericRpe: number
+): void {
+  const store = getSetProgressStore();
+  const currentDay = store[dayId] || {
+    updatedAt: new Date().toISOString(),
+    exercises: {},
+    setRpes: {}
+  };
+  const existingSetRpes = currentDay.setRpes || {};
+  const existingExRpes = existingSetRpes[exerciseId] || {};
+
+  store[dayId] = {
+    ...currentDay,
+    updatedAt: new Date().toISOString(),
+    setRpes: {
+      ...existingSetRpes,
+      [exerciseId]: {
+        ...existingExRpes,
+        [setNumber]: numericRpe
+      }
+    }
+  };
+  saveSetProgressStore(store);
+}
+
+export function getExerciseSetRpe(
+  dayId: string,
+  exerciseId: string,
+  setNumber: number,
+  fallbackRpe: number = 7,
+  storeOverride?: DaySetProgressMap
+): number {
+  const store = storeOverride || getSetProgressStore();
+  const saved = store[dayId]?.setRpes?.[exerciseId]?.[setNumber];
+  return typeof saved === 'number' && Number.isFinite(saved) ? saved : fallbackRpe;
+}
+
+export function getDayLoggedSetEfforts(
+  dayId: string,
+  exercises: { id: string; name?: string; targetSets: number; targetRpe?: number }[],
+  storeOverride?: DaySetProgressMap
+): { setEfforts: LoggedSetEffort[]; averageRpe?: number } {
+  const store = storeOverride || getSetProgressStore();
+  const dayRecord = store[dayId];
+  const setEfforts: LoggedSetEffort[] = [];
+
+  exercises.forEach((ex) => {
+    const loggedCount = dayRecord?.exercises?.[ex.id] ?? 0;
+    const savedExRpes = dayRecord?.setRpes?.[ex.id] || {};
+    const fallbackRpe = typeof ex.targetRpe === 'number' ? ex.targetRpe : 7;
+
+    for (let setNum = 1; setNum <= Math.max(loggedCount, ex.targetSets); setNum++) {
+      const explicitRpe = savedExRpes[setNum];
+      if (setNum <= loggedCount || typeof explicitRpe === 'number') {
+        setEfforts.push({
+          exerciseId: ex.id,
+          exerciseName: ex.name,
+          setNumber: setNum,
+          rpe: typeof explicitRpe === 'number' ? explicitRpe : fallbackRpe
+        });
+      }
+    }
+  });
+
+  if (setEfforts.length === 0) {
+    return { setEfforts: [] };
+  }
+
+  const sum = setEfforts.reduce((acc, item) => acc + item.rpe, 0);
+  const averageRpe = Number((sum / setEfforts.length).toFixed(2));
+  return { setEfforts, averageRpe };
 }
 
 export function toggleExerciseSetNumber(
@@ -104,7 +187,8 @@ export function toggleExerciseSetNumber(
 
   store[dayId] = {
     updatedAt: new Date().toISOString(),
-    exercises: seededExercises
+    exercises: seededExercises,
+    setRpes: existingDay?.setRpes || {}
   };
   saveSetProgressStore(store);
   return seededExercises[exerciseId];
@@ -115,13 +199,15 @@ export function markAllRoutineSetsComplete(
   exercises: ExerciseSetTarget[]
 ): void {
   const store = getSetProgressStore();
+  const existingDay = store[dayId];
   const nextExercises: Record<string, number> = {};
   exercises.forEach((ex) => {
     nextExercises[ex.id] = Math.max(1, ex.targetSets);
   });
   store[dayId] = {
     updatedAt: new Date().toISOString(),
-    exercises: nextExercises
+    exercises: nextExercises,
+    setRpes: existingDay?.setRpes || {}
   };
   saveSetProgressStore(store);
 }
@@ -137,7 +223,8 @@ export function resetRoutineSetProgress(
   });
   store[dayId] = {
     updatedAt: new Date().toISOString(),
-    exercises: resetMap
+    exercises: resetMap,
+    setRpes: {}
   };
   saveSetProgressStore(store);
 }
@@ -412,10 +499,12 @@ interface ExerciseCardSetProgressProps {
   loggedSets: number;
   allRoutineExercises?: ExerciseSetTarget[];
   unitLabel?: string;
+  /** Internal numeric target RPE used to pre-fill each set's plain-English Effort pill */
+  targetRpe?: number;
 }
 
 /**
- * Visual progress bar + interactive set logger embedded directly inside each exercise workout card.
+ * Visual progress bar + interactive set & 4-tier effort logger embedded directly inside each exercise workout card.
  */
 export const ExerciseCardSetProgress: React.FC<ExerciseCardSetProgressProps> = ({
   dayId,
@@ -423,15 +512,17 @@ export const ExerciseCardSetProgress: React.FC<ExerciseCardSetProgressProps> = (
   targetSets,
   loggedSets,
   allRoutineExercises,
-  unitLabel = 'Set'
+  unitLabel = 'Set',
+  targetRpe = 7
 }) => {
+  const store = useSetProgressStore();
   const safeTarget = Math.max(1, targetSets);
   const safeLogged = Math.max(0, Math.min(safeTarget, loggedSets));
   const percentage = Math.round((safeLogged / safeTarget) * 100);
   const isComplete = safeLogged >= safeTarget;
 
   return (
-    <div className="bg-[#0B0E14] p-2.5 rounded-lg border border-[#1E2636] space-y-2">
+    <div className="bg-[#0B0E14] p-2.5 rounded-lg border border-[#1E2636] space-y-2 overflow-visible">
       <div className="flex items-center justify-between gap-2 text-[11px] font-tactical">
         <span className="text-slate-300 font-bold uppercase tracking-wider flex items-center gap-1.5">
           <CheckCircle2
@@ -443,50 +534,83 @@ export const ExerciseCardSetProgress: React.FC<ExerciseCardSetProgressProps> = (
             LOGGED {unitLabel.toUpperCase()}S: <strong className="text-white">{safeLogged} / {safeTarget}</strong>
           </span>
         </span>
-        <span
-          className={`px-2 py-0.5 rounded font-mono text-[10px] font-black border ${
-            isComplete
-              ? 'bg-emerald-950/80 text-emerald-400 border-emerald-600/50'
-              : safeLogged > 0
-              ? 'bg-[#FF6B00]/20 text-[#FF6B00] border-[#FF6B00]/40'
-              : 'bg-[#151B24] text-slate-400 border-[#232C3B]'
-          }`}
-        >
-          {percentage}% COMPLETE
-        </span>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 text-[10px] font-tactical font-bold uppercase text-slate-400">
+            <span>EFFORT</span>
+            <EffortLegendButton align="right" />
+          </div>
+          <span
+            className={`px-2 py-0.5 rounded font-mono text-[10px] font-black border ${
+              isComplete
+                ? 'bg-emerald-950/80 text-emerald-400 border-emerald-600/50'
+                : safeLogged > 0
+                ? 'bg-[#FF6B00]/20 text-[#FF6B00] border-[#FF6B00]/40'
+                : 'bg-[#151B24] text-slate-400 border-[#232C3B]'
+            }`}
+          >
+            {percentage}%
+          </span>
+        </div>
       </div>
 
-      <SvgProgressTrack percentage={percentage} isComplete={isComplete} heightClass="h-2" />
+      <SvgProgressTrack percentage={percentage} isComplete={isComplete} heightClass="h-1.5" />
 
-      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+      {/* Compact per-set rows with thumb-friendly Set toggle & selectable 4-Tier Effort pill */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
         {Array.from({ length: safeTarget }).map((_, idx) => {
           const setNum = idx + 1;
           const isSetLogged = setNum <= safeLogged;
+          const isTopSet = setNum === safeTarget;
+          const setNumericRpe = getExerciseSetRpe(dayId, exerciseId, setNum, targetRpe, store);
+
           return (
-            <button
+            <div
               key={setNum}
-              type="button"
-              onClick={() =>
-                toggleExerciseSetNumber(
-                  dayId,
-                  exerciseId,
-                  setNum,
-                  safeLogged,
-                  allRoutineExercises
-                )
-              }
-              className={`flex-1 min-w-[58px] py-1.5 px-2 rounded-md font-tactical text-[10px] font-black uppercase tracking-wider border transition flex items-center justify-center gap-1 ${
+              className={`flex items-center justify-between gap-1.5 px-2 py-1 rounded-md border transition ${
                 isSetLogged
-                  ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/60 hover:bg-emerald-600/35'
-                  : 'bg-[#141A24] text-slate-400 border-[#232D3F] hover:border-[#FF6B00]/60 hover:text-white'
+                  ? 'bg-emerald-950/25 border-emerald-600/45'
+                  : 'bg-[#121721] border-[#212B3B]'
               }`}
-              title={isSetLogged ? `Unlog ${unitLabel} ${setNum}` : `Log ${unitLabel} ${setNum} complete`}
             >
-              {isSetLogged && <Check className="w-3 h-3 text-emerald-400 shrink-0" />}
-              <span>
-                {unitLabel} {setNum}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() =>
+                  toggleExerciseSetNumber(
+                    dayId,
+                    exerciseId,
+                    setNum,
+                    safeLogged,
+                    allRoutineExercises
+                  )
+                }
+                className={`flex items-center gap-1.5 text-left font-tactical text-[10px] font-black uppercase tracking-wider flex-1 py-0.5 transition ${
+                  isSetLogged ? 'text-emerald-300' : 'text-slate-300 hover:text-white'
+                }`}
+                title={isSetLogged ? `Unlog ${unitLabel} ${setNum}` : `Log ${unitLabel} ${setNum} complete`}
+              >
+                <span
+                  className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition ${
+                    isSetLogged
+                      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
+                      : 'bg-[#0B0E14] border-[#2C384B] text-slate-500'
+                  }`}
+                >
+                  {isSetLogged ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : <span className="text-[9px] font-mono">{setNum}</span>}
+                </span>
+                <span>
+                  {unitLabel} {setNum}
+                </span>
+              </button>
+
+              <SetEffortPill
+                currentRpe={setNumericRpe}
+                isTopSet={isTopSet}
+                align="right"
+                onSelect={(numericRpe) => {
+                  setExerciseSetRpe(dayId, exerciseId, setNum, numericRpe);
+                }}
+              />
+            </div>
           );
         })}
       </div>

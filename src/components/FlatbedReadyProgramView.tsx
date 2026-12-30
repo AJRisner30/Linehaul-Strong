@@ -40,6 +40,7 @@ import {
   RoutineHeaderProgressBar,
   ExerciseCardSetProgress
 } from '../lib/setProgress';
+import { EffortBadge, EffortLegendButton } from '../lib/effortScale';
 
 interface FlatbedReadyProgramViewProps {
   onStartDayWorkout: (day: TrainingDay) => void;
@@ -248,12 +249,16 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
             </p>
           </div>
           <div className="px-3.5 py-2 rounded-xl bg-[#161E2B] border border-[#FF6B00]/50 shrink-0 text-left md:text-right">
-            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase block">
-              ACTIVE INTENSITY RULE
+            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase inline-flex items-center gap-1 md:justify-end">
+              <span>ACTIVE EFFORT</span>
+              <EffortLegendButton align="right" />
             </span>
-            <span className="text-xs font-tactical font-black text-[#FF6B00]">
-              {activeWeekConfig.rpeTarget} • {activeWeekConfig.setsAndVolume}
-            </span>
+            <div className="flex items-center gap-2 md:justify-end mt-0.5">
+              <EffortBadge rpe={activeWeekConfig.targetRpe} size="sm" />
+              <span className="text-xs font-tactical font-black text-[#FF6B00]">
+                {activeWeekConfig.setsAndVolume}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -264,8 +269,14 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
               <tr className="border-b border-[#222D3F] bg-[#151C27] text-slate-300 font-tactical uppercase text-[11px]">
                 <th className="py-2.5 px-3 rounded-tl-lg">Week</th>
                 <th className="py-2.5 px-3">OTR Phase</th>
+                <th className="py-2.5 px-3">
+                  <span className="inline-flex items-center gap-1">
+                    <span>Effort</span>
+                    <EffortLegendButton align="left" />
+                  </span>
+                </th>
                 <th className="py-2.5 px-3">Sets &amp; Volume</th>
-                <th className="py-2.5 px-3">Tempo &amp; Intensity Rule</th>
+                <th className="py-2.5 px-3">Tempo &amp; Effort Rule</th>
                 <th className="py-2.5 px-3 rounded-tr-lg">Day 4 Metcon</th>
               </tr>
             </thead>
@@ -296,6 +307,9 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
                     </td>
                     <td className="py-3 px-3 font-bold text-white whitespace-nowrap">
                       {wk.otrPhase}
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <EffortBadge rpe={wk.targetRpe} />
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap text-amber-300 font-semibold">
                       {wk.setsAndVolume}
@@ -411,8 +425,9 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
               <span className="px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-tactical font-bold uppercase">
                 PHASE: {activeWeekConfig.otrPhase}
               </span>
-              <span className="px-2.5 py-0.5 rounded bg-[#1C2330] text-slate-300 text-xs font-tactical">
-                {activeWeekConfig.rpeTarget}
+              <span className="inline-flex items-center gap-1.5">
+                <EffortBadge rpe={activeWeekConfig.targetRpe} size="sm" />
+                <EffortLegendButton align="left" />
               </span>
             </div>
             <h3 className="text-2xl sm:text-3xl font-black font-heading uppercase text-white tracking-wide">
@@ -569,6 +584,7 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
                     loggedSets={exLoggedSets}
                     allRoutineExercises={selectedDayTargets}
                     unitLabel={isMetconDay ? 'Round' : 'Set'}
+                    targetRpe={adjusted.targetRpe}
                   />
 
                   {/* Rig Setup & Tempo Parameters */}
@@ -581,9 +597,12 @@ export const FlatbedReadyProgramView: React.FC<FlatbedReadyProgramViewProps> = (
                     </div>
                     <div className="p-2.5 rounded-lg bg-[#0F131A] border border-[#1E2530] text-slate-300">
                       <span className="text-[10px] text-slate-500 uppercase block font-bold">
-                        {isMetconDay ? 'CIRCUIT PACE:' : `${activeWeekConfig.label.toUpperCase()} TEMPO & RPE:`}
+                        {isMetconDay ? 'CIRCUIT PACE & EFFORT:' : `${activeWeekConfig.label.toUpperCase()} TEMPO & EFFORT:`}
                       </span>
-                      <span className="text-emerald-400 font-bold">{adjusted.tempo}</span>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        <EffortBadge rpe={adjusted.targetRpe} />
+                        <span className="text-emerald-400 font-bold">{adjusted.tempo}</span>
+                      </div>
                     </div>
                   </div>
 

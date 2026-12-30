@@ -368,6 +368,7 @@ export const LightDbProgramView: React.FC<LightDbProgramViewProps> = ({
                     targetSets={adjusted.sets}
                     loggedSets={exLoggedSets}
                     allRoutineExercises={selectedDayTargets}
+                    targetRpe={adjusted.targetRpe}
                   />
 
                   {/* Coaching Cues & Tactical Setup */}

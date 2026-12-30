@@ -416,6 +416,8 @@ export async function saveDriverWorkoutLogs(driverId: string, logs: WorkoutLogEn
             durationMinutes: log.durationMinutes,
             caloriesBurned: log.caloriesBurned,
             distanceMiles: log.distanceMiles || 0,
+            ...(typeof log.averageRpe === 'number' ? { averageRpe: log.averageRpe } : {}),
+            ...(Array.isArray(log.setEfforts) && log.setEfforts.length > 0 ? { setEfforts: log.setEfforts } : {}),
             notes: log.notes || '',
             createdAt: new Date().toISOString()
           },
@@ -452,6 +454,8 @@ export function subscribeToDriverWorkoutLogs(
               durationMinutes: Number(data.durationMinutes) || 15,
               caloriesBurned: Number(data.caloriesBurned) || 100,
               distanceMiles: data.distanceMiles !== undefined ? Number(data.distanceMiles) : undefined,
+              averageRpe: typeof data.averageRpe === 'number' ? data.averageRpe : undefined,
+              setEfforts: Array.isArray(data.setEfforts) ? data.setEfforts : undefined,
               notes: data.notes || undefined
             });
           });

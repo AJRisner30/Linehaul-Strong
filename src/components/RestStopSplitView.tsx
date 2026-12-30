@@ -354,6 +354,7 @@ export const RestStopSplitView: React.FC<RestStopSplitViewProps> = ({
                       targetSets={adjusted.sets}
                       loggedSets={exLoggedSets}
                       allRoutineExercises={selectedDayTargets}
+                      targetRpe={adjusted.targetRpe}
                     />
 
                     <div className="p-2 rounded bg-[#0D1016] text-[11px] font-tactical text-slate-400 flex items-center justify-between border border-[#1A202A]">

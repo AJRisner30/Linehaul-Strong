@@ -1,4 +1,5 @@
 import { TrainingDay, FlatbedWeekConfig } from '../types';
+import { rpeToEffort } from '../lib/effortScale';
 
 export const REST_STOP_PROTOCOLS: TrainingDay[] = [
   {
@@ -1155,14 +1156,14 @@ export const FLATBED_READY_WEEKS: FlatbedWeekConfig[] = [
     otrPhase: 'Break-In & Mobility',
     setsAndVolume: 'Base sets (3–4 sets)',
     tempoAndIntensityRule:
-      'Smooth control; leave 3 reps in reserve (RPE 7). Focus on post-drive hip and shoulder decompression.',
+      'Smooth control at moderate effort (~3 clean reps left). Focus on post-drive hip and shoulder decompression.',
     day4MetconLabel: '3 rounds · 90s rest',
     day4MetconRounds: 3,
     day4MetconRestSeconds: 90,
     repBonus: 0,
     setDeltaMainLifts: 0,
-    rpeTarget: 'RPE 7 (3 RIR)',
-    tempoNote: 'Smooth control (RPE 7)'
+    targetRpe: 7,
+    tempoNote: 'Smooth control · steady bar speed'
   },
   {
     weekNumber: 2,
@@ -1170,13 +1171,13 @@ export const FLATBED_READY_WEEKS: FlatbedWeekConfig[] = [
     otrPhase: 'Volume Build',
     setsAndVolume: 'Add +2 reps per set',
     tempoAndIntensityRule:
-      'Maintain strict form. Add a 2-second pause at the bottom of lunges and rows.',
+      'Maintain strict form at hard effort. Add a 2-second pause at the bottom of lunges and rows.',
     day4MetconLabel: '4 rounds · 90s rest',
     day4MetconRounds: 4,
     day4MetconRestSeconds: 90,
     repBonus: 2,
     setDeltaMainLifts: 0,
-    rpeTarget: 'RPE 7.5–8',
+    targetRpe: 8,
     tempoNote: 'Strict form · 2-sec pause on lunges & rows'
   },
   {
@@ -1191,7 +1192,7 @@ export const FLATBED_READY_WEEKS: FlatbedWeekConfig[] = [
     day4MetconRestSeconds: 60,
     repBonus: 2,
     setDeltaMainLifts: 0,
-    rpeTarget: 'RPE 8',
+    targetRpe: 8,
     tempoNote: '3-sec eccentric lowering on step-ups, push-ups, RDLs & presses'
   },
   {
@@ -1200,14 +1201,14 @@ export const FLATBED_READY_WEEKS: FlatbedWeekConfig[] = [
     otrPhase: 'Peak Yard Capacity',
     setsAndVolume: 'Add +1 set to main lifts',
     tempoAndIntensityRule:
-      'Increase band tension or load (RPE 8.5–9). Simulates heavy lumber/steel tarp days back-to-back.',
+      'Increase band tension or load to hard peak sets (1–2 clean reps left). Simulates heavy lumber/steel tarp days back-to-back.',
     day4MetconLabel: '5 rounds · 60s rest',
     day4MetconRounds: 5,
     day4MetconRestSeconds: 60,
     repBonus: 2,
     setDeltaMainLifts: 1,
-    rpeTarget: 'RPE 8.5–9',
-    tempoNote: 'Increased band tension/load (RPE 8.5–9)'
+    targetRpe: 9,
+    tempoNote: 'Increased band tension/load · peak yard capacity'
   },
   {
     weekNumber: 5,
@@ -1215,15 +1216,15 @@ export const FLATBED_READY_WEEKS: FlatbedWeekConfig[] = [
     otrPhase: 'Home-Time Deload',
     setsAndVolume: 'Cut 1 set (2–3 sets)',
     tempoAndIntensityRule:
-      'Fast, crisp reps (RPE 6). Flush out fatigue so you arrive home or at orientation fresh and pain-free.',
+      'Fast, crisp reps at easy deload effort. Flush out fatigue so you arrive home or at orientation fresh and pain-free.',
     day4MetconLabel: '3 rounds · 90s rest (easy pace)',
     day4MetconRounds: 3,
     day4MetconRestSeconds: 90,
     repBonus: 0,
     setDeltaMainLifts: -1,
     setDeltaAll: -1,
-    rpeTarget: 'RPE 6 (Deload)',
-    tempoNote: 'Fast, crisp reps (RPE 6 · fatigue flush)'
+    targetRpe: 6,
+    tempoNote: 'Fast, crisp reps · fatigue flush'
   }
 ];
 
@@ -1283,7 +1284,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
         rigAnchor: 'High cab step, sturdy bench, or low wall',
         sets: 4,
         repsOrDuration: '12 / leg',
-        tempo: 'Smooth control (RPE 7)',
+        tempo: 'Smooth, controlled tempo',
         restSeconds: 60,
         coachingCue:
           'Use a high cab step, sturdy bench, or low wall. Drive through the heel; avoid pushing off the back foot.',
@@ -1305,7 +1306,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
         rigAnchor: 'Heavy band underfoot (or kettlebell in hand)',
         sets: 4,
         repsOrDuration: '12 / leg',
-        tempo: 'Smooth control (RPE 7)',
+        tempo: 'Smooth, controlled tempo',
         restSeconds: 60,
         coachingCue:
           'Stand on the heavy band (or hold a kettlebell). Hinge at the hips with a flat back to protect your lumbar spine.',
@@ -1326,7 +1327,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
         rigAnchor: 'Flat asphalt / truck-stop lane beside trailer',
         sets: 3,
         repsOrDuration: '10 / leg',
-        tempo: 'Smooth control (RPE 7)',
+        tempo: 'Smooth, controlled tempo',
         restSeconds: 60,
         coachingCue:
           'Step backward to spare the knees and open up hip flexors shortened by driving.',
@@ -1404,7 +1405,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
         rigAnchor: 'Ground or solid truck bumper / cab step',
         sets: 4,
         repsOrDuration: '10–15 reps',
-        tempo: 'Smooth control (RPE 7)',
+        tempo: 'Smooth, controlled tempo',
         restSeconds: 60,
         coachingCue:
           'Hands on ground or a solid bumper/step. Keep elbows tucked at 45 degrees to protect the rotator cuff.',
@@ -1425,7 +1426,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
         rigAnchor: 'Band under lead foot (or dumbbell), free hand braced on knee or cab step',
         sets: 4,
         repsOrDuration: '12 / arm',
-        tempo: 'Smooth control (RPE 7)',
+        tempo: 'Smooth, controlled tempo',
         restSeconds: 60,
         coachingCue:
           'Brace one hand on your knee or step; pull elbow toward hip to mimic pulling slack out of chains and binders.',
@@ -1446,7 +1447,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
         rigAnchor: 'Stand on heavy band (or press a dumbbell)',
         sets: 3,
         repsOrDuration: '10 / arm',
-        tempo: 'Smooth control (RPE 7)',
+        tempo: 'Smooth, controlled tempo',
         restSeconds: 60,
         coachingCue:
           'Stand on the band or press a dumbbell. Mimics hoisting tarp rolls and corner protectors overhead.',
@@ -1467,7 +1468,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
         rigAnchor: 'Mirror bracket or cab grab handle at face height',
         sets: 3,
         repsOrDuration: '15 reps',
-        tempo: 'Smooth control (RPE 7)',
+        tempo: 'Smooth, controlled tempo',
         restSeconds: 45,
         coachingCue:
           'Loop band around a mirror bracket or grab handle at face height. Pull apart to reverse steering-wheel posture.',
@@ -1524,7 +1525,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
         rigAnchor: 'Anchor band at chest height on grab handle or trailer rail',
         sets: 3,
         repsOrDuration: '12 / side',
-        tempo: 'Smooth control (RPE 7)',
+        tempo: 'Smooth, controlled tempo',
         restSeconds: 45,
         coachingCue:
           'Anchor band at chest height, step out for tension, and press straight forward without letting your torso twist.',
@@ -1746,6 +1747,7 @@ export const FLATBED_READY_PROTOCOLS: TrainingDay[] = [
  */
 export function getFlatbedDayForWeek(day: TrainingDay, weekNumber: 1 | 2 | 3 | 4 | 5): TrainingDay {
   const week = FLATBED_READY_WEEKS.find((w) => w.weekNumber === weekNumber) || FLATBED_READY_WEEKS[0];
+  const weekEffortLabel = rpeToEffort(week.targetRpe).label;
 
   // Day 4 is the Metcon Circuit: update rounds (sets) and round rest from the Roadmap table
   if (day.id === 'fb-4') {
@@ -1753,17 +1755,18 @@ export function getFlatbedDayForWeek(day: TrainingDay, weekNumber: 1 | 2 | 3 | 4
     return {
       ...day,
       title: `${day.title} — ${week.label} (${week.otrPhase})`,
-      subtitle: `Metcon Circuit • ${week.day4MetconLabel} • ${week.rpeTarget}`,
+      subtitle: `Metcon Circuit • ${week.day4MetconLabel} • ${weekEffortLabel} EFFORT`,
       durationMinutes: week.day4MetconRounds >= 5 ? 32 : week.day4MetconRounds === 4 ? 28 : 24,
       exercises: day.exercises.map((ex, idx) => ({
         ...ex,
         sets: week.day4MetconRounds,
         restSeconds: week.day4MetconRestSeconds,
+        targetRpe: week.targetRpe,
         tempo:
           idx === day.exercises.length - 1
             ? `Rest ${week.day4MetconRestSeconds}s after round${isDeload ? ' (easy pace)' : ''}`
             : isDeload
-            ? 'Continuous (easy deload pace · RPE 6)'
+            ? 'Continuous (easy deload pace)'
             : 'Continuous'
       }))
     };
@@ -1796,7 +1799,7 @@ export function getFlatbedDayForWeek(day: TrainingDay, weekNumber: 1 | 2 | 3 | 4
   return {
     ...day,
     title: `${day.title} — ${week.label} (${week.otrPhase})`,
-    subtitle: `${day.subtitle.split('•')[0].trim()} • ${week.label}: ${week.otrPhase} (${week.rpeTarget})`,
+    subtitle: `${day.subtitle.split('•')[0].trim()} • ${week.label}: ${week.otrPhase} (${weekEffortLabel} EFFORT)`,
     durationMinutes:
       week.weekNumber === 4 ? 35 : week.weekNumber === 5 ? 25 : week.weekNumber >= 2 ? 32 : 30,
     exercises: day.exercises.map((ex, idx) => {
@@ -1813,10 +1816,10 @@ export function getFlatbedDayForWeek(day: TrainingDay, weekNumber: 1 | 2 | 3 | 4
 
       const nextReps = isWalkFinisher ? ex.repsOrDuration : addRepBonus(ex.repsOrDuration, week.repBonus);
 
-      // Apply specific tempo rules per week from the PDF
+      // Apply specific tempo rules per week from the Roadmap
       let nextTempo = ex.tempo;
       if (week.weekNumber === 1) {
-        nextTempo = isWalkFinisher ? 'Brisk continuous pace' : 'Smooth control (RPE 7 · 3 RIR)';
+        nextTempo = isWalkFinisher ? 'Brisk continuous pace' : 'Smooth, controlled tempo';
       } else if (week.weekNumber === 2) {
         const hasPause = /lunge|row/i.test(ex.name);
         nextTempo = hasPause
@@ -1830,20 +1833,21 @@ export function getFlatbedDayForWeek(day: TrainingDay, weekNumber: 1 | 2 | 3 | 4
           ? '3-sec lowering (eccentric) phase'
           : isWalkFinisher
           ? 'Brisk continuous pace'
-          : 'Controlled time under tension (RPE 8)';
+          : 'Controlled time under tension';
       } else if (week.weekNumber === 4) {
         nextTempo = isWalkFinisher
           ? 'Brisk continuous pace'
-          : 'Heavy band tension / load (RPE 8.5–9)';
+          : 'Heavy band tension / controlled power';
       } else if (week.weekNumber === 5) {
-        nextTempo = isWalkFinisher ? 'Easy recovery walk (10–15 min)' : 'Fast, crisp reps (RPE 6 deload)';
+        nextTempo = isWalkFinisher ? 'Easy recovery walk (10–15 min)' : 'Fast, crisp deload reps';
       }
 
       return {
         ...ex,
         sets: nextSets,
         repsOrDuration: nextReps,
-        tempo: nextTempo
+        tempo: nextTempo,
+        targetRpe: isWalkFinisher ? 6 : week.targetRpe
       };
     })
   };

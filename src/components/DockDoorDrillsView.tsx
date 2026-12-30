@@ -463,6 +463,13 @@ export const DockDoorDrillsView: React.FC<DockDoorDrillsViewProps> = ({
                         loggedSets={exLoggedSets}
                         allRoutineExercises={selectedDrillTargets}
                         unitLabel="Interval"
+                        targetRpe={
+                          currentDiff === 'Beginner (Reduced volume)'
+                            ? 6
+                            : currentDiff === 'Advanced (Added intensity)'
+                            ? 8.5
+                            : 7
+                        }
                       />
 
                       {/* Movement Instruction */}

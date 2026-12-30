@@ -23,6 +23,8 @@ export interface AdjustedExerciseDetails {
   repsOrDuration: string;
   restSeconds: number;
   tempo: string;
+  /** Hidden internal numeric RPE target mapped to 4-tier Effort scale in UI */
+  targetRpe: number;
   coachingCue: string;
   intensityNote: string;
   levelBadge: {
@@ -45,11 +47,13 @@ export function getAdjustedExercise(
   const baseReps = (exercise.repsOrDuration || '10-12 reps').trim();
   const normalizedBase = baseReps.replace(/[–—]/g, '-');
 
-  // Keep explicit tempo prescriptions (e.g. 3-sec eccentric, 2-sec pause, Continuous, RPE) if present,
+  const baseTargetRpe = typeof exercise.targetRpe === 'number' ? exercise.targetRpe : 7;
+
+  // Keep explicit tempo prescriptions (e.g. 3-sec eccentric, 2-sec pause, Continuous) if present,
   // otherwise use plain-English "Slow and controlled".
   const hasSpecificTempo =
     exercise.tempo &&
-    /eccentric|pause|rpe|continuous|crisp|rest after/i.test(exercise.tempo);
+    /eccentric|pause|continuous|crisp|rest after|deload|brisk|controlled/i.test(exercise.tempo);
   const pace = hasSpecificTempo
     ? exercise.tempo
     : exercise.tempo?.toLowerCase().includes('hold')
@@ -138,6 +142,7 @@ export function getAdjustedExercise(
     const reducedSets = Math.max(1, baseSets - 1);
     const increasedRest = baseRest === 0 ? 0 : baseRest + 20;
     const reducedReps = scaleVolumeString('beginner');
+    const beginnerRpe = baseTargetRpe <= 7 ? 6 : 7;
 
     const rawCue = exercise.coachingCue ? exercise.coachingCue.replace('AJ Risner: ', '').replace(/^"|"$/g, '') : '';
 
@@ -146,7 +151,8 @@ export function getAdjustedExercise(
       repsOrDuration: reducedReps,
       restSeconds: increasedRest,
       tempo: pace,
-      coachingCue: `Beginner Calibration: ${rawCue ? `${rawCue} ` : ''}Use lighter band tension or elevated incline, keep steady breathing, and stop 2–3 reps shy of fatigue.`,
+      targetRpe: beginnerRpe,
+      coachingCue: `Beginner Calibration: ${rawCue ? `${rawCue} ` : ''}Use lighter band tension or elevated incline, keep steady breathing, and stop well shy of fatigue.`,
       intensityNote: 'Beginner Ability Level: Reduced volume (-1 set, lighter resistance/incline) with extra recovery rest.',
       levelBadge: {
         label: 'Beginner',
@@ -160,6 +166,7 @@ export function getAdjustedExercise(
     const addedSets = baseSets === 1 && /\bmin\b/i.test(normalizedBase) ? 1 : baseSets + 1;
     const reducedRest = baseRest === 0 ? 0 : Math.max(30, baseRest - 15);
     const increasedReps = scaleVolumeString('advanced');
+    const advancedRpe = baseTargetRpe >= 8.5 ? 9 : 8.5;
 
     const rawCue = exercise.coachingCue ? exercise.coachingCue.replace('AJ Risner: ', '').replace(/^"|"$/g, '') : '';
 
@@ -168,6 +175,7 @@ export function getAdjustedExercise(
       repsOrDuration: increasedReps,
       restSeconds: reducedRest,
       tempo: pace,
+      targetRpe: advancedRpe,
       coachingCue: `Advanced Calibration: ${rawCue ? `${rawCue} ` : ''}Increase heavy band tension or load, hold a crisp 2-second peak squeeze, and honor strict rest clocks.`,
       intensityNote: 'Advanced Ability Level: Added intensity (+1 set, higher tension/reps, shorter rest discipline).',
       levelBadge: {
@@ -187,8 +195,9 @@ export function getAdjustedExercise(
     repsOrDuration: baseReps,
     restSeconds: baseRest,
     tempo: pace,
+    targetRpe: baseTargetRpe,
     coachingCue: intermediateCue,
-    intensityNote: 'Intermediate Ability Level: Standard volume and prescription as listed by Coach AJ Risner.',
+    intensityNote: 'Intermediate Ability Level: Standard volume and plan as listed by Coach AJ Risner.',
     levelBadge: {
       label: 'Intermediate',
       sublabel: 'As listed',
@@ -217,6 +226,7 @@ export function buildAdjustedTrainingDay(
         repsOrDuration: adjusted.repsOrDuration,
         restSeconds: adjusted.restSeconds,
         tempo: adjusted.tempo,
+        targetRpe: adjusted.targetRpe,
         coachingCue: adjusted.coachingCue
       };
     })

@@ -12,7 +12,7 @@ export interface FlatbedWeekConfig {
   repBonus: number;
   setDeltaMainLifts: number;
   setDeltaAll?: number;
-  rpeTarget: string;
+  targetRpe: number;
   tempoNote: string;
 }
 
@@ -26,6 +26,7 @@ export interface Exercise {
   repsOrDuration: string;
   tempo: string;
   restSeconds: number;
+  targetRpe?: number;
   coachingCue: string;
   posturalBenefit: string;
   hazardNote?: string;
@@ -101,6 +102,13 @@ export interface GymWithTruckParking {
   walkRouteNotes: string;
 }
 
+export interface LoggedSetEffort {
+  exerciseId: string;
+  exerciseName?: string;
+  setNumber: number;
+  rpe: number;
+}
+
 export interface WorkoutLogEntry {
   id: string;
   timestamp: string;
@@ -109,6 +117,8 @@ export interface WorkoutLogEntry {
   durationMinutes: number;
   caloriesBurned: number;
   distanceMiles?: number;
+  averageRpe?: number;
+  setEfforts?: LoggedSetEffort[];
   notes?: string;
 }
 

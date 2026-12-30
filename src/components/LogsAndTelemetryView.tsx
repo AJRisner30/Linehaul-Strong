@@ -38,6 +38,14 @@ import {
   triggerNotification,
   NotificationPermissionState
 } from '../lib/notifications';
+import {
+  EffortBadge,
+  EffortLegendButton,
+  EffortTier,
+  EFFORT_TIERS,
+  EFFORT_CONFIG_MAP,
+  effortToRpe
+} from '../lib/effortScale';
 
 interface LogsAndTelemetryViewProps {
   logs: WorkoutLogEntry[];
@@ -55,6 +63,7 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
   const [manualType, setManualType] = useState<WorkoutLogEntry['type']>('road-warrior');
   const [manualDuration, setManualDuration] = useState(40);
   const [manualCalories, setManualCalories] = useState(250);
+  const [manualEffort, setManualEffort] = useState<EffortTier>('MOD');
   const [manualNotes, setManualNotes] = useState('');
 
   // Remind Me Feature State
@@ -92,6 +101,16 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
 
   const totalMinutes = logs.reduce((acc, l) => acc + l.durationMinutes, 0);
   const totalCalories = logs.reduce((acc, l) => acc + l.caloriesBurned, 0);
+  const logsWithEffort = logs.filter((l) => typeof l.averageRpe === 'number');
+  const overallAverageRpe =
+    logsWithEffort.length > 0
+      ? Number(
+          (
+            logsWithEffort.reduce((acc, l) => acc + (l.averageRpe || 7), 0) /
+            logsWithEffort.length
+          ).toFixed(2)
+        )
+      : undefined;
 
   const handleToggleRemindMe = async () => {
     if (!remindMeActive) {
@@ -182,6 +201,7 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
       title: manualTitle.trim(),
       durationMinutes: manualDuration,
       caloriesBurned: manualCalories,
+      averageRpe: effortToRpe(manualEffort),
       notes: manualNotes.trim() || undefined
     };
 
@@ -190,6 +210,7 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
     }
     setIsManualModalOpen(false);
     setManualTitle('');
+    setManualEffort('MOD');
     setManualNotes('');
     confetti({ particleCount: 60, spread: 60 });
   };
@@ -569,12 +590,21 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
 
       {/* Logged Workouts List */}
       <div className="bg-[#12151B] border border-[#222834] rounded-2xl p-5 shadow-xl">
-        <div className="flex items-center justify-between mb-4 border-b border-[#1C222C] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-[#1C222C] pb-3">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-[#FF6B00]" />
             <h3 className="text-base font-bold uppercase tracking-wider text-white font-heading">
               Session History ({logs.length})
             </h3>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-tactical uppercase text-slate-400">
+            <span className="font-bold">AVG EFFORT:</span>
+            {typeof overallAverageRpe === 'number' ? (
+              <EffortBadge rpe={overallAverageRpe} />
+            ) : (
+              <span className="text-slate-500 font-bold">—</span>
+            )}
+            <EffortLegendButton align="right" />
           </div>
         </div>
 
@@ -647,6 +677,12 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-4 text-xs font-tactical text-slate-300 shrink-0 self-end sm:self-auto">
+                    {typeof log.averageRpe === 'number' && (
+                      <div className="text-center">
+                        <span className="text-slate-500 block text-[10px] uppercase mb-0.5">EFFORT</span>
+                        <EffortBadge rpe={log.averageRpe} />
+                      </div>
+                    )}
                     {log.distanceMiles && (
                       <div className="text-center">
                         <span className="text-slate-500 block text-[10px] uppercase">DISTANCE</span>
@@ -735,16 +771,44 @@ export const LogsAndTelemetryView: React.FC<LogsAndTelemetryViewProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="text-xs text-slate-400 uppercase block mb-1">
-                  Est. Calories Burned
-                </label>
-                <input
-                  type="number"
-                  value={manualCalories}
-                  onChange={(e) => setManualCalories(parseInt(e.target.value) || 0)}
-                  className="w-full bg-[#0A0D12] border border-[#243040] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF6B00]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-slate-400 uppercase block mb-1">
+                    Est. Calories Burned
+                  </label>
+                  <input
+                    type="number"
+                    value={manualCalories}
+                    onChange={(e) => setManualCalories(parseInt(e.target.value) || 0)}
+                    className="w-full bg-[#0A0D12] border border-[#243040] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF6B00]"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs text-slate-400 uppercase">Session Effort</label>
+                    <EffortLegendButton align="right" />
+                  </div>
+                  <div className="grid grid-cols-4 gap-1 bg-[#0A0D12] p-1 rounded-xl border border-[#243040]">
+                    {EFFORT_TIERS.map((tierKey) => {
+                      const opt = EFFORT_CONFIG_MAP[tierKey];
+                      const active = manualEffort === tierKey;
+                      return (
+                        <button
+                          key={tierKey}
+                          type="button"
+                          onClick={() => setManualEffort(tierKey)}
+                          className={`py-1.5 rounded-lg text-[10px] font-tactical font-black uppercase border transition ${
+                            active ? opt.activeOptionClasses : opt.inactiveOptionClasses
+                          }`}
+                          title={`${opt.label} — ${opt.hint}`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
               <div>

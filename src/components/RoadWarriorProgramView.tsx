@@ -492,6 +492,7 @@ export const RoadWarriorProgramView: React.FC<RoadWarriorProgramViewProps> = ({
                     targetSets={adjusted.sets}
                     loggedSets={exLoggedSets}
                     allRoutineExercises={selectedDayTargets}
+                    targetRpe={adjusted.targetRpe}
                   />
 
                   {/* Tactical Parameters Row */}
